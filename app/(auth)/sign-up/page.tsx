@@ -17,6 +17,21 @@ export default function SignUp() {
     const [showConfirm, setShowConfirm] = useState(false)
     const [isLoading, setIsLoading] = useState(false)
     const [isGoogleLoading, setIsGoogleLoading] = useState(false)
+    const [verificationEmail, setVerificationEmail] = useState('')
+    const [isResendingVerification, setIsResendingVerification] = useState(false)
+
+    const handleResendVerification = async () => {
+        setIsResendingVerification(true)
+        try {
+            const result = await authClient.sendVerificationEmail({ email: verificationEmail, callbackURL: '/account/home' })
+            if (result.error) return toast.error(result.error.message)
+            toast.success('Si ce compte attend une vérification, un email vient d’être envoyé.')
+        } catch {
+            toast.error('Impossible de renvoyer l’email de vérification.')
+        } finally {
+            setIsResendingVerification(false)
+        }
+    }
 
     const handleGoogle = async () => {
         try {
@@ -52,7 +67,8 @@ export default function SignUp() {
                 name: `${formData.firstName} ${formData.lastName}`.trim(),
             })
             if (result.error) return toast.error(result.error.message)
-            toast.success('Compte créé ! Vérifie ton email pour continuer.')
+            setVerificationEmail(formData.email)
+            toast.success('Vérifie ton email pour continuer.')
         } catch {
             toast.error('Une erreur est survenue')
         } finally {
@@ -82,7 +98,7 @@ export default function SignUp() {
                 {/* Quote */}
                 <div className="relative space-y-5 max-w-[480px]">
                     <p className="font-serif italic text-white/85 text-[2rem] leading-[1.35] tracking-[-0.01em]">
-                        "Les limites de mon langage sont les limites de mon monde."
+                        &ldquo;Les limites de mon langage sont les limites de mon monde.&rdquo;
                     </p>
                     <p className="text-white/35 text-sm font-light tracking-wide">Ludwig Wittgenstein</p>
                 </div>
@@ -220,6 +236,17 @@ export default function SignUp() {
                         </Button>
 
                     </form>
+
+                    {verificationEmail && (
+                        <button
+                            type="button"
+                            onClick={handleResendVerification}
+                            disabled={isResendingVerification}
+                            className="mt-3 text-sm text-zinc-700 underline underline-offset-4 disabled:opacity-60"
+                        >
+                            {isResendingVerification ? 'Envoi…' : 'Renvoyer l’email de vérification'}
+                        </button>
+                    )}
 
                     <div className="flex items-center gap-3 my-6">
                         <div className="flex-1 h-px bg-zinc-200" />

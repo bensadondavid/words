@@ -20,6 +20,22 @@ export default function Login() {
     const [isLoading, setIsLoading] = useState(false)
     const [isGoogleLoading, setIsGoogleLoading] = useState(false)
     const [isPasskeyLoading, setIsPasskeyLoading] = useState(false)
+    const [needsVerification, setNeedsVerification] = useState(false)
+    const [isResendingVerification, setIsResendingVerification] = useState(false)
+
+    const handleResendVerification = async () => {
+        if (!email) return toast.error('Saisis ton adresse email.')
+        setIsResendingVerification(true)
+        try {
+            const result = await authClient.sendVerificationEmail({ email, callbackURL: '/account/home' })
+            if (result.error) return toast.error(result.error.message)
+            toast.success('Si ce compte attend une vérification, un email vient d’être envoyé.')
+        } catch {
+            toast.error('Impossible de renvoyer l’email de vérification.')
+        } finally {
+            setIsResendingVerification(false)
+        }
+    }
 
     const handleGoogle = async () => {
         try {
@@ -54,7 +70,12 @@ export default function Login() {
         try {
             setIsLoading(true)
             const result = await authClient.signIn.email({ email, password })
-            if (result.error) return toast.error(result.error.message)
+            if (result.error) {
+                setNeedsVerification(result.error.code === 'EMAIL_NOT_VERIFIED')
+                return toast.error(result.error.code === 'EMAIL_NOT_VERIFIED'
+                    ? 'Vérifie ton adresse email avant de te connecter.'
+                    : result.error.message)
+            }
             toast.success('Connecté !')
             setTimeout(() => router.replace('/account/home'), 800)
         } catch {
@@ -85,7 +106,7 @@ export default function Login() {
                 {/* Quote */}
                 <div className="relative space-y-5 max-w-120">
                     <p className="font-serif italic text-white/85 text-[2rem] leading-[1.35] tracking-[-0.01em]">
-                        "Une langue différente est une vision différente de la vie."
+                        &ldquo;Une langue différente est une vision différente de la vie.&rdquo;
                     </p>
                     <p className="text-white/35 text-sm font-light tracking-wide">Federico Fellini</p>
                 </div>
@@ -178,6 +199,17 @@ export default function Login() {
 
                     </form>
 
+                    {needsVerification && (
+                        <button
+                            type="button"
+                            onClick={handleResendVerification}
+                            disabled={isResendingVerification}
+                            className="mt-3 text-sm text-zinc-700 underline underline-offset-4 disabled:opacity-60"
+                        >
+                            {isResendingVerification ? 'Envoi…' : 'Renvoyer l’email de vérification'}
+                        </button>
+                    )}
+
                     <div className="flex items-center gap-3 my-6">
                         <div className="flex-1 h-px bg-zinc-200" />
                         <span className="text-xs text-zinc-400 font-medium">ou</span>
@@ -212,7 +244,7 @@ export default function Login() {
                     <p className="text-center text-sm text-zinc-400 mt-7">
                         Pas encore de compte ?{' '}
                         <Link href="/sign-up" className="text-zinc-900 font-medium hover:underline underline-offset-4 transition-colors">
-                            S'enregistrer
+                            S&apos;enregistrer
                         </Link>
                     </p>
 
