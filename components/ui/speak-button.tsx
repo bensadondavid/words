@@ -148,8 +148,8 @@ export function SpeakButton({
       }
     }
 
-    // Keep speak() in the click handler so browsers requiring a user gesture can play it.
-    synthesis.cancel()
+    // Cancel only active speech: on mobile WebKit, cancel() can discard the next utterance.
+    if (synthesis.speaking || synthesis.pending) synthesis.cancel()
     activeUtterance = utterance
     synthesis.speak(utterance)
   }
