@@ -20,6 +20,12 @@ You can start editing the page by modifying `app/page.tsx`. The page auto-update
 
 This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
+## Known limitation: audio on iPhone
+
+Word pronunciation uses the browser's `speechSynthesis` API in `components/ui/speak-button.tsx`. On an iPhone in Safari, the audio was observed to be silent without an error while the phone's Silent Mode was enabled. Turning off Silent Mode made pronunciation work. The current implementation does not override this device setting.
+
+If pronunciation must work while Silent Mode is enabled, investigate playing generated audio through an HTML audio element instead of relying on `speechSynthesis`. This would require a text-to-speech source for user-created words and a review of language coverage, caching, privacy, and cost. No such change has been implemented or approved.
+
 ## Learn More
 
 To learn more about Next.js, take a look at the following resources:
