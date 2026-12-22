@@ -68,24 +68,6 @@ function resolveLanguageTag(language: string) {
   return LANGUAGE_TAGS[normalizeLanguage(trimmedLanguage)]
 }
 
-function waitForVoices(synthesis: SpeechSynthesis) {
-  const availableVoices = synthesis.getVoices()
-  if (availableVoices.length) return Promise.resolve(availableVoices)
-
-  return new Promise<SpeechSynthesisVoice[]>((resolve) => {
-    let resolved = false
-    const finish = () => {
-      if (resolved) return
-      resolved = true
-      synthesis.removeEventListener('voiceschanged', finish)
-      resolve(synthesis.getVoices())
-    }
-
-    synthesis.addEventListener('voiceschanged', finish)
-    window.setTimeout(finish, 1_500)
-  })
-}
-
 function findVoice(voices: SpeechSynthesisVoice[], languageTag: string) {
   const normalizedTag = languageTag.replace('_', '-').toLocaleLowerCase()
   const prefix = normalizedTag.split('-')[0]
@@ -136,7 +118,7 @@ export function SpeakButton({
   language: string
   className?: string
 }) {
-  async function speak() {
+  function speak() {
     if (!text.trim()) return
     if (!('speechSynthesis' in window) || !('SpeechSynthesisUtterance' in window)) {
       toast.error('La lecture audio n’est pas prise en charge par ce navigateur.')
@@ -145,17 +127,10 @@ export function SpeakButton({
 
     const synthesis = window.speechSynthesis
     const languageTag = resolveLanguageTag(language)
-    const voices = await waitForVoices(synthesis)
+    const voices = synthesis.getVoices()
     const matchingVoice = languageTag
       ? findVoice(voices, languageTag)
       : undefined
-
-    if (languageTag && voices.length && !matchingVoice) {
-      toast.error(
-        `Aucune voix ${language} n’est installée sur cet appareil.`
-      )
-      return
-    }
 
     const utterance = new SpeechSynthesisUtterance(text)
     if (languageTag) {
@@ -173,9 +148,10 @@ export function SpeakButton({
       }
     }
 
-    activeUtterance = utterance
+    // Keep speak() in the click handler so browsers requiring a user gesture can play it.
     synthesis.cancel()
-    window.setTimeout(() => synthesis.speak(utterance), 0)
+    activeUtterance = utterance
+    synthesis.speak(utterance)
   }
 
   return (
