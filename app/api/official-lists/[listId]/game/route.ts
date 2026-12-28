@@ -50,7 +50,7 @@ async function getGameWords(
             translations: {
               where: { language },
               orderBy: { createdAt: 'asc' },
-              select: { text: true, language: true, note: true },
+              select: { id: true, text: true, language: true, note: true },
             },
           },
         },

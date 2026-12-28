@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 425" fill="#201d25" stroke="#201d25" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <path id="star" d="M0 -22 Q3 -3 16 0 Q3 3 0 22 Q-3 3 -16 0 Q-3 -3 0 -22"/>
+    <g id="paw">
+      <path d="M0 0c-18 0-32 13-31 34 1 25 22 39 48 32 15-4 20-14 15-22 11-5 13-17 5-24C39 7 26-2 0 0Z"/>
+      <path d="M37 20q-6-5-19-4m14 28q-5-5-16-5" stroke="#fffaf1" stroke-width="2.5" fill="none"/>
+    </g>
+  </defs>
+  <ellipse cx="271" cy="390" rx="215" ry="13" stroke="none"/>
+  <path d="M170 370C-39 415 29 227 77 259c34 22-22 51 6 76 17 16 64-1 85-20Z"/>
+  <path d="M139 382Q125 316 163 246C130 210 144 153 167 89Q174 68 189 85L231 127Q267 116 305 125L362 76Q372 67 377 88Q392 150 387 187Q403 229 377 258Q411 321 394 383Z"/>
+  <path d="M168 145l9-44 27 31m125 1 35-34 5 45" fill="#f5a5a8"/>
+  <g fill="#fffaf1">
+    <ellipse cx="218" cy="201" rx="36" ry="42" transform="rotate(-12 218 201)"/>
+    <ellipse cx="318" cy="201" rx="36" ry="42" transform="rotate(12 318 201)"/>
+  </g>
+  <ellipse cx="230" cy="216" rx="12" ry="20"/><ellipse cx="305" cy="216" rx="12" ry="20"/>
+  <g fill="none" stroke="#d1bdff" stroke-width="5">
+    <circle cx="217" cy="210" r="46"/><circle cx="320" cy="210" r="46"/>
+    <path d="M263 208q6-5 11 0M170 200l-21-9m218 9 21-10"/>
+  </g>
+  <path d="M260 232q8-4 17 0l-9 9Z" fill="#f6b1b4" stroke="none"/>
+  <path d="M166 219l-55-13m52 24-54 7m262-18 55-16m-53 26 56 9" fill="none"/>
+  <path d="M270 284Q225 247 125 239l18 119 127 33 124-29 23-125Q317 244 270 284Z" fill="#fffaf1"/>
+  <path d="M270 286Q212 259 141 251m129 35q58-28 129-36" fill="none" stroke-width="2"/>
+  <path d="M268 288L104 255l24 117 130 25h24l128-25 25-117-163 33Z" fill="#ff693e"/>
+  <path d="M256 286l2 110m25-110-1 110" fill="none"/>
+  <use href="#star" transform="translate(347 326) rotate(10) scale(1.45)" fill="#ffed97"/>
+  <use href="#paw" transform="translate(119 293) rotate(-12)"/>
+  <use href="#paw" transform="translate(418 293) scale(-1 1) rotate(-12)"/>
+  <g transform="translate(84 25) rotate(-10 70 44)">
+    <path d="M110 80l10 24-38-19C-17 92-22 6 66 3c84-4 103 56 44 77Z" fill="#fffaf2"/>
+    <text x="71" y="57" text-anchor="middle" font-family="Georgia,serif" font-size="40" font-style="italic" stroke-width=".7">Hello!</text>
+  </g>
+  <g transform="translate(394 88) rotate(11 66 44)">
+    <path d="M28 70L15 93 55 79C146 83 151 1 68 1 1 0-15 47 28 70Z" fill="#ffdf70"/>
+    <text x="66" y="53" text-anchor="middle" font-family="Georgia,serif" font-size="36" font-style="italic" stroke-width=".7">¡Hola!</text>
+  </g>
+  <use href="#star" x="60" y="167"/><use href="#star" x="476" y="278"/>
+  <use href="#star" transform="translate(293 58) scale(.73)"/>
+  <path d="M235 82l12 17m9-31 5 24m176 233 18-11m-11 26 20-2M106 283l-14-12" fill="none" stroke-width="5"/>
+</svg>

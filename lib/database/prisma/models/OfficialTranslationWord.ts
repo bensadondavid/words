@@ -198,6 +198,7 @@ export type OfficialTranslationWordWhereInput = {
   wordId?: Prisma.StringFilter<"OfficialTranslationWord"> | string
   createdAt?: Prisma.DateTimeFilter<"OfficialTranslationWord"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"OfficialTranslationWord"> | Date | string
+  reviews?: Prisma.ReviewListRelationFilter
   word?: Prisma.XOR<Prisma.OfficialWordScalarRelationFilter, Prisma.OfficialWordWhereInput>
 }
 
@@ -209,6 +210,7 @@ export type OfficialTranslationWordOrderByWithRelationInput = {
   wordId?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  reviews?: Prisma.ReviewOrderByRelationAggregateInput
   word?: Prisma.OfficialWordOrderByWithRelationInput
 }
 
@@ -224,6 +226,7 @@ export type OfficialTranslationWordWhereUniqueInput = Prisma.AtLeast<{
   wordId?: Prisma.StringFilter<"OfficialTranslationWord"> | string
   createdAt?: Prisma.DateTimeFilter<"OfficialTranslationWord"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"OfficialTranslationWord"> | Date | string
+  reviews?: Prisma.ReviewListRelationFilter
   word?: Prisma.XOR<Prisma.OfficialWordScalarRelationFilter, Prisma.OfficialWordWhereInput>
 }, "id" | "wordId_language">
 
@@ -260,6 +263,7 @@ export type OfficialTranslationWordCreateInput = {
   note?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  reviews?: Prisma.ReviewCreateNestedManyWithoutOfficialTranslationInput
   word: Prisma.OfficialWordCreateNestedOneWithoutTranslationsInput
 }
 
@@ -271,6 +275,7 @@ export type OfficialTranslationWordUncheckedCreateInput = {
   wordId: string
   createdAt?: Date | string
   updatedAt?: Date | string
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutOfficialTranslationInput
 }
 
 export type OfficialTranslationWordUpdateInput = {
@@ -280,6 +285,7 @@ export type OfficialTranslationWordUpdateInput = {
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reviews?: Prisma.ReviewUpdateManyWithoutOfficialTranslationNestedInput
   word?: Prisma.OfficialWordUpdateOneRequiredWithoutTranslationsNestedInput
 }
 
@@ -291,6 +297,7 @@ export type OfficialTranslationWordUncheckedUpdateInput = {
   wordId?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutOfficialTranslationNestedInput
 }
 
 export type OfficialTranslationWordCreateManyInput = {
@@ -367,6 +374,11 @@ export type OfficialTranslationWordMinOrderByAggregateInput = {
   updatedAt?: Prisma.SortOrder
 }
 
+export type OfficialTranslationWordNullableScalarRelationFilter = {
+  is?: Prisma.OfficialTranslationWordWhereInput | null
+  isNot?: Prisma.OfficialTranslationWordWhereInput | null
+}
+
 export type OfficialTranslationWordCreateNestedManyWithoutWordInput = {
   create?: Prisma.XOR<Prisma.OfficialTranslationWordCreateWithoutWordInput, Prisma.OfficialTranslationWordUncheckedCreateWithoutWordInput> | Prisma.OfficialTranslationWordCreateWithoutWordInput[] | Prisma.OfficialTranslationWordUncheckedCreateWithoutWordInput[]
   connectOrCreate?: Prisma.OfficialTranslationWordCreateOrConnectWithoutWordInput | Prisma.OfficialTranslationWordCreateOrConnectWithoutWordInput[]
@@ -409,6 +421,22 @@ export type OfficialTranslationWordUncheckedUpdateManyWithoutWordNestedInput = {
   deleteMany?: Prisma.OfficialTranslationWordScalarWhereInput | Prisma.OfficialTranslationWordScalarWhereInput[]
 }
 
+export type OfficialTranslationWordCreateNestedOneWithoutReviewsInput = {
+  create?: Prisma.XOR<Prisma.OfficialTranslationWordCreateWithoutReviewsInput, Prisma.OfficialTranslationWordUncheckedCreateWithoutReviewsInput>
+  connectOrCreate?: Prisma.OfficialTranslationWordCreateOrConnectWithoutReviewsInput
+  connect?: Prisma.OfficialTranslationWordWhereUniqueInput
+}
+
+export type OfficialTranslationWordUpdateOneWithoutReviewsNestedInput = {
+  create?: Prisma.XOR<Prisma.OfficialTranslationWordCreateWithoutReviewsInput, Prisma.OfficialTranslationWordUncheckedCreateWithoutReviewsInput>
+  connectOrCreate?: Prisma.OfficialTranslationWordCreateOrConnectWithoutReviewsInput
+  upsert?: Prisma.OfficialTranslationWordUpsertWithoutReviewsInput
+  disconnect?: Prisma.OfficialTranslationWordWhereInput | boolean
+  delete?: Prisma.OfficialTranslationWordWhereInput | boolean
+  connect?: Prisma.OfficialTranslationWordWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.OfficialTranslationWordUpdateToOneWithWhereWithoutReviewsInput, Prisma.OfficialTranslationWordUpdateWithoutReviewsInput>, Prisma.OfficialTranslationWordUncheckedUpdateWithoutReviewsInput>
+}
+
 export type OfficialTranslationWordCreateWithoutWordInput = {
   id?: string
   text: string
@@ -416,6 +444,7 @@ export type OfficialTranslationWordCreateWithoutWordInput = {
   note?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  reviews?: Prisma.ReviewCreateNestedManyWithoutOfficialTranslationInput
 }
 
 export type OfficialTranslationWordUncheckedCreateWithoutWordInput = {
@@ -425,6 +454,7 @@ export type OfficialTranslationWordUncheckedCreateWithoutWordInput = {
   note?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  reviews?: Prisma.ReviewUncheckedCreateNestedManyWithoutOfficialTranslationInput
 }
 
 export type OfficialTranslationWordCreateOrConnectWithoutWordInput = {
@@ -466,6 +496,62 @@ export type OfficialTranslationWordScalarWhereInput = {
   updatedAt?: Prisma.DateTimeFilter<"OfficialTranslationWord"> | Date | string
 }
 
+export type OfficialTranslationWordCreateWithoutReviewsInput = {
+  id?: string
+  text: string
+  language: string
+  note?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  word: Prisma.OfficialWordCreateNestedOneWithoutTranslationsInput
+}
+
+export type OfficialTranslationWordUncheckedCreateWithoutReviewsInput = {
+  id?: string
+  text: string
+  language: string
+  note?: string | null
+  wordId: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+}
+
+export type OfficialTranslationWordCreateOrConnectWithoutReviewsInput = {
+  where: Prisma.OfficialTranslationWordWhereUniqueInput
+  create: Prisma.XOR<Prisma.OfficialTranslationWordCreateWithoutReviewsInput, Prisma.OfficialTranslationWordUncheckedCreateWithoutReviewsInput>
+}
+
+export type OfficialTranslationWordUpsertWithoutReviewsInput = {
+  update: Prisma.XOR<Prisma.OfficialTranslationWordUpdateWithoutReviewsInput, Prisma.OfficialTranslationWordUncheckedUpdateWithoutReviewsInput>
+  create: Prisma.XOR<Prisma.OfficialTranslationWordCreateWithoutReviewsInput, Prisma.OfficialTranslationWordUncheckedCreateWithoutReviewsInput>
+  where?: Prisma.OfficialTranslationWordWhereInput
+}
+
+export type OfficialTranslationWordUpdateToOneWithWhereWithoutReviewsInput = {
+  where?: Prisma.OfficialTranslationWordWhereInput
+  data: Prisma.XOR<Prisma.OfficialTranslationWordUpdateWithoutReviewsInput, Prisma.OfficialTranslationWordUncheckedUpdateWithoutReviewsInput>
+}
+
+export type OfficialTranslationWordUpdateWithoutReviewsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  text?: Prisma.StringFieldUpdateOperationsInput | string
+  language?: Prisma.StringFieldUpdateOperationsInput | string
+  note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  word?: Prisma.OfficialWordUpdateOneRequiredWithoutTranslationsNestedInput
+}
+
+export type OfficialTranslationWordUncheckedUpdateWithoutReviewsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  text?: Prisma.StringFieldUpdateOperationsInput | string
+  language?: Prisma.StringFieldUpdateOperationsInput | string
+  note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  wordId?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+}
+
 export type OfficialTranslationWordCreateManyWordInput = {
   id?: string
   text: string
@@ -482,6 +568,7 @@ export type OfficialTranslationWordUpdateWithoutWordInput = {
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reviews?: Prisma.ReviewUpdateManyWithoutOfficialTranslationNestedInput
 }
 
 export type OfficialTranslationWordUncheckedUpdateWithoutWordInput = {
@@ -491,6 +578,7 @@ export type OfficialTranslationWordUncheckedUpdateWithoutWordInput = {
   note?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  reviews?: Prisma.ReviewUncheckedUpdateManyWithoutOfficialTranslationNestedInput
 }
 
 export type OfficialTranslationWordUncheckedUpdateManyWithoutWordInput = {
@@ -503,6 +591,35 @@ export type OfficialTranslationWordUncheckedUpdateManyWithoutWordInput = {
 }
 
 
+/**
+ * Count Type OfficialTranslationWordCountOutputType
+ */
+
+export type OfficialTranslationWordCountOutputType = {
+  reviews: number
+}
+
+export type OfficialTranslationWordCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  reviews?: boolean | OfficialTranslationWordCountOutputTypeCountReviewsArgs
+}
+
+/**
+ * OfficialTranslationWordCountOutputType without action
+ */
+export type OfficialTranslationWordCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the OfficialTranslationWordCountOutputType
+   */
+  select?: Prisma.OfficialTranslationWordCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * OfficialTranslationWordCountOutputType without action
+ */
+export type OfficialTranslationWordCountOutputTypeCountReviewsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ReviewWhereInput
+}
+
 
 export type OfficialTranslationWordSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -512,7 +629,9 @@ export type OfficialTranslationWordSelect<ExtArgs extends runtime.Types.Extensio
   wordId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  reviews?: boolean | Prisma.OfficialTranslationWord$reviewsArgs<ExtArgs>
   word?: boolean | Prisma.OfficialWordDefaultArgs<ExtArgs>
+  _count?: boolean | Prisma.OfficialTranslationWordCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["officialTranslationWord"]>
 
 export type OfficialTranslationWordSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
@@ -549,7 +668,9 @@ export type OfficialTranslationWordSelectScalar = {
 
 export type OfficialTranslationWordOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "text" | "language" | "note" | "wordId" | "createdAt" | "updatedAt", ExtArgs["result"]["officialTranslationWord"]>
 export type OfficialTranslationWordInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  reviews?: boolean | Prisma.OfficialTranslationWord$reviewsArgs<ExtArgs>
   word?: boolean | Prisma.OfficialWordDefaultArgs<ExtArgs>
+  _count?: boolean | Prisma.OfficialTranslationWordCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type OfficialTranslationWordIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   word?: boolean | Prisma.OfficialWordDefaultArgs<ExtArgs>
@@ -561,6 +682,7 @@ export type OfficialTranslationWordIncludeUpdateManyAndReturn<ExtArgs extends ru
 export type $OfficialTranslationWordPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "OfficialTranslationWord"
   objects: {
+    reviews: Prisma.$ReviewPayload<ExtArgs>[]
     word: Prisma.$OfficialWordPayload<ExtArgs>
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
@@ -965,6 +1087,7 @@ readonly fields: OfficialTranslationWordFieldRefs;
  */
 export interface Prisma__OfficialTranslationWordClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  reviews<T extends Prisma.OfficialTranslationWord$reviewsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.OfficialTranslationWord$reviewsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReviewPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   word<T extends Prisma.OfficialWordDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.OfficialWordDefaultArgs<ExtArgs>>): Prisma.Prisma__OfficialWordClient<runtime.Types.Result.GetResult<Prisma.$OfficialWordPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
@@ -1400,6 +1523,30 @@ export type OfficialTranslationWordDeleteManyArgs<ExtArgs extends runtime.Types.
    * Limit how many OfficialTranslationWords to delete.
    */
   limit?: number
+}
+
+/**
+ * OfficialTranslationWord.reviews
+ */
+export type OfficialTranslationWord$reviewsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Review
+   */
+  select?: Prisma.ReviewSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Review
+   */
+  omit?: Prisma.ReviewOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ReviewInclude<ExtArgs> | null
+  where?: Prisma.ReviewWhereInput
+  orderBy?: Prisma.ReviewOrderByWithRelationInput | Prisma.ReviewOrderByWithRelationInput[]
+  cursor?: Prisma.ReviewWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ReviewScalarFieldEnum | Prisma.ReviewScalarFieldEnum[]
 }
 
 /**

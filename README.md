@@ -40,3 +40,26 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+## Practice and list sharing
+
+Apply `20261228090000_reviews_and_sharing` before serving the updated app. Run
+`pnpm exec prisma generate` when changing the data model.
+
+- Flashcards use the selected language and direction. Each rating schedules
+  the translation for the signed-in user. Both directions share one schedule.
+  Again resets to ten minutes, Hard to one day, and Known starts at three days
+  then doubles up to 180 days. Early successes do not postpone a scheduled card.
+  The game page shows up to 20 due cards, oldest first, in source-to-target
+  order. Replacing a translation also removes its old schedule.
+- A sprint runs for 60 seconds or until the list ends. Each word appears once.
+  Passing or giving a wrong answer earns no point. Sprints do not affect reviews.
+- Owners can issue, replace or revoke a read-only link in the list detail view.
+  Anyone with the link can see current words and translations without an account.
+  Notes and owner information are omitted. Only the token digest is stored.
+  The client reads the URL fragment and sends it in the Authorization header.
+  Revocation stops future reads and cannot erase content already received.
+  Use the deployed HTTPS origin to create links for other devices.
+
+Run the practice tests with Node 22.23 or later using
+`node --experimental-strip-types --test tests/practice.test.mjs`.

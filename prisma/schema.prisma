@@ -26,6 +26,7 @@ model User {
   lists         List[]
 
   passkeys Passkey[]
+  reviews  Review[]
 
   @@unique([email])
   @@map("user")
@@ -107,6 +108,7 @@ model List {
 
   words            Word[]
   translationLists TranslationLists[]
+  share            ListShare?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -131,6 +133,7 @@ model Word {
 }
 
 model TranslationWord {
+  reviews Review[]
   id       String  @id @default(cuid())
   text     String
   language String
@@ -194,6 +197,7 @@ model OfficialWord {
 }
 
 model OfficialTranslationWord {
+  reviews Review[]
   id       String       @id @default(cuid())
   text     String
   language String
@@ -220,4 +224,31 @@ model OfficialTranslationList {
 
   @@unique([listId, language])
   @@index([listId, createdAt])
+}
+
+// Only a digest is stored. Replacing or deleting this row revokes the previous link.
+model ListShare {
+  listId    String   @id
+  list      List     @relation(fields: [listId], references: [id], onDelete: Cascade)
+  digest    String   @unique
+  createdAt DateTime @default(now())
+}
+
+// A card represents one translation. A database check requires exactly one source.
+// Removing or replacing a translation also clears its obsolete schedule.
+model Review {
+  id                    String                   @id @default(cuid())
+  userId                String
+  user                  User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  translationId         String?
+  translation           TranslationWord?         @relation(fields: [translationId], references: [id], onDelete: Cascade)
+  officialTranslationId String?
+  officialTranslation   OfficialTranslationWord? @relation(fields: [officialTranslationId], references: [id], onDelete: Cascade)
+  intervalDays          Int
+  dueAt                 DateTime
+  updatedAt             DateTime                 @updatedAt
+
+  @@unique([userId, translationId])
+  @@unique([userId, officialTranslationId])
+  @@index([userId, dueAt])
 }

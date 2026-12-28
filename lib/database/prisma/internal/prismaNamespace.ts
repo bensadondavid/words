@@ -396,7 +396,9 @@ export const ModelName = {
   OfficialList: 'OfficialList',
   OfficialWord: 'OfficialWord',
   OfficialTranslationWord: 'OfficialTranslationWord',
-  OfficialTranslationList: 'OfficialTranslationList'
+  OfficialTranslationList: 'OfficialTranslationList',
+  ListShare: 'ListShare',
+  Review: 'Review'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -412,7 +414,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "session" | "account" | "verification" | "passkey" | "list" | "word" | "translationWord" | "translationLists" | "officialList" | "officialWord" | "officialTranslationWord" | "officialTranslationList"
+    modelProps: "user" | "session" | "account" | "verification" | "passkey" | "list" | "word" | "translationWord" | "translationLists" | "officialList" | "officialWord" | "officialTranslationWord" | "officialTranslationList" | "listShare" | "review"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1378,6 +1380,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    ListShare: {
+      payload: Prisma.$ListSharePayload<ExtArgs>
+      fields: Prisma.ListShareFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ListShareFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ListSharePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ListShareFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ListSharePayload>
+        }
+        findFirst: {
+          args: Prisma.ListShareFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ListSharePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ListShareFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ListSharePayload>
+        }
+        findMany: {
+          args: Prisma.ListShareFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ListSharePayload>[]
+        }
+        create: {
+          args: Prisma.ListShareCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ListSharePayload>
+        }
+        createMany: {
+          args: Prisma.ListShareCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ListShareCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ListSharePayload>[]
+        }
+        delete: {
+          args: Prisma.ListShareDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ListSharePayload>
+        }
+        update: {
+          args: Prisma.ListShareUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ListSharePayload>
+        }
+        deleteMany: {
+          args: Prisma.ListShareDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ListShareUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ListShareUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ListSharePayload>[]
+        }
+        upsert: {
+          args: Prisma.ListShareUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ListSharePayload>
+        }
+        aggregate: {
+          args: Prisma.ListShareAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateListShare>
+        }
+        groupBy: {
+          args: Prisma.ListShareGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ListShareGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ListShareCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ListShareCountAggregateOutputType> | number
+        }
+      }
+    }
+    Review: {
+      payload: Prisma.$ReviewPayload<ExtArgs>
+      fields: Prisma.ReviewFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ReviewFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ReviewFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewPayload>
+        }
+        findFirst: {
+          args: Prisma.ReviewFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ReviewFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewPayload>
+        }
+        findMany: {
+          args: Prisma.ReviewFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewPayload>[]
+        }
+        create: {
+          args: Prisma.ReviewCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewPayload>
+        }
+        createMany: {
+          args: Prisma.ReviewCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ReviewCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewPayload>[]
+        }
+        delete: {
+          args: Prisma.ReviewDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewPayload>
+        }
+        update: {
+          args: Prisma.ReviewUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewPayload>
+        }
+        deleteMany: {
+          args: Prisma.ReviewDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ReviewUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ReviewUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewPayload>[]
+        }
+        upsert: {
+          args: Prisma.ReviewUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReviewPayload>
+        }
+        aggregate: {
+          args: Prisma.ReviewAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateReview>
+        }
+        groupBy: {
+          args: Prisma.ReviewGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ReviewGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ReviewCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ReviewCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1592,6 +1742,28 @@ export const OfficialTranslationListScalarFieldEnum = {
 } as const
 
 export type OfficialTranslationListScalarFieldEnum = (typeof OfficialTranslationListScalarFieldEnum)[keyof typeof OfficialTranslationListScalarFieldEnum]
+
+
+export const ListShareScalarFieldEnum = {
+  listId: 'listId',
+  digest: 'digest',
+  createdAt: 'createdAt'
+} as const
+
+export type ListShareScalarFieldEnum = (typeof ListShareScalarFieldEnum)[keyof typeof ListShareScalarFieldEnum]
+
+
+export const ReviewScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  translationId: 'translationId',
+  officialTranslationId: 'officialTranslationId',
+  intervalDays: 'intervalDays',
+  dueAt: 'dueAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ReviewScalarFieldEnum = (typeof ReviewScalarFieldEnum)[keyof typeof ReviewScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -1823,6 +1995,8 @@ export type GlobalOmitConfig = {
   officialWord?: Prisma.OfficialWordOmit
   officialTranslationWord?: Prisma.OfficialTranslationWordOmit
   officialTranslationList?: Prisma.OfficialTranslationListOmit
+  listShare?: Prisma.ListShareOmit
+  review?: Prisma.ReviewOmit
 }
 
 /* Types for Logging */

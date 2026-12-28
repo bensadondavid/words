@@ -82,3 +82,13 @@ export type OfficialTranslationWord = Prisma.OfficialTranslationWordModel
  *
  */
 export type OfficialTranslationList = Prisma.OfficialTranslationListModel
+/**
+ * Model ListShare
+ *
+ */
+export type ListShare = Prisma.ListShareModel
+/**
+ * Model Review
+ *
+ */
+export type Review = Prisma.ReviewModel

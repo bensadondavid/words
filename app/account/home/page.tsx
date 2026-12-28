@@ -1,59 +1,54 @@
-import Link from 'next/link'
-import {
-  ArrowRight,
-  BookOpen,
-  Clock3,
-  Gamepad2,
-  Languages,
-  Layers3,
-  ListPlus,
-} from 'lucide-react'
-import { redirect } from 'next/navigation'
+import { QuickReview } from "@/components/pages/QuickReview";
+import { Notebook } from "@/components/ui/notebook";
+import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
+import { redirect } from "next/navigation";
 
-import { Button } from '@/components/ui/button'
-import { getCurrentSession } from '@/lib/auth/get-current-session'
-import { prisma } from '@/lib/database/prisma'
-import { withQueryProfile } from '@/lib/database/query-profiler'
+import { Button } from "@/components/ui/button";
+import { getCurrentSession } from "@/lib/auth/get-current-session";
+import { prisma } from "@/lib/database/prisma";
+import { withQueryProfile } from "@/lib/database/query-profiler";
 
-const DAY_COUNT = 30
-const dateKeyFormatter = new Intl.DateTimeFormat('en-CA', {
-  timeZone: 'Asia/Jerusalem',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-})
-const shortDateFormatter = new Intl.DateTimeFormat('fr-FR', {
-  timeZone: 'Asia/Jerusalem',
-  day: 'numeric',
-  month: 'short',
-})
+const DAY_COUNT = 30;
+const dateKeyFormatter = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Asia/Jerusalem",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+const shortDateFormatter = new Intl.DateTimeFormat("fr-FR", {
+  timeZone: "Asia/Jerusalem",
+  day: "numeric",
+  month: "short",
+});
 
 type ActivityPoint = {
-  key: string
-  label: string
-  count: number
-}
+  key: string;
+  label: string;
+  count: number;
+};
 
 type ActivityDatabaseRow = {
-  key: string
-  count: number
-}
+  key: string;
+  count: number;
+};
 
 export default async function HomePage() {
-  return withQueryProfile('page:/account/home', renderHomePage)
+  return withQueryProfile("page:/account/home", renderHomePage);
 }
 
 async function renderHomePage() {
-  const session = await getCurrentSession()
+  const session = await getCurrentSession();
 
-  if (!session) redirect('/login')
+  if (!session) redirect("/login");
 
-  const today = new Date()
+  const today = new Date();
 
   const [lists, recentWords, activityRows] = await Promise.all([
     prisma.list.findMany({
       where: { userId: session.user.id },
-      orderBy: { updatedAt: 'desc' },
+      orderBy: { updatedAt: "desc" },
       select: {
         id: true,
         name: true,
@@ -65,7 +60,7 @@ async function renderHomePage() {
     }),
     prisma.word.findMany({
       where: { list: { userId: session.user.id } },
-      orderBy: { createdAt: 'desc' },
+      orderBy: { createdAt: "desc" },
       take: 6,
       select: {
         id: true,
@@ -73,7 +68,7 @@ async function renderHomePage() {
         language: true,
         list: { select: { id: true, name: true } },
         translationsWords: {
-          orderBy: { createdAt: 'asc' },
+          orderBy: { createdAt: "asc" },
           select: { id: true, text: true, language: true },
         },
       },
@@ -96,107 +91,141 @@ async function renderHomePage() {
       GROUP BY 1
       ORDER BY 1
     `,
-  ])
+  ]);
 
-  const totalWords = lists.reduce((total, list) => total + list._count.words, 0)
+  const totalWords = lists.reduce(
+    (total, list) => total + list._count.words,
+    0,
+  );
   const languageCount = new Set(
     lists.flatMap((list) => [
       list.language,
       ...list.translationLists.map(({ language }) => language),
-    ])
-  ).size
+    ]),
+  ).size;
   const activityCounts = new Map(
-    activityRows.map(({ key, count }) => [key, count])
-  )
+    activityRows.map(({ key, count }) => [key, count]),
+  );
 
   const [todayYear, todayMonth, todayDay] = dateKeyFormatter
     .format(today)
-    .split('-')
-    .map(Number)
+    .split("-")
+    .map(Number);
   const activityStart = new Date(
-    Date.UTC(todayYear, todayMonth - 1, todayDay - (DAY_COUNT - 1), 12)
-  )
+    Date.UTC(todayYear, todayMonth - 1, todayDay - (DAY_COUNT - 1), 12),
+  );
 
   const activity: ActivityPoint[] = Array.from(
     { length: DAY_COUNT },
     (_, index) => {
-      const date = new Date(activityStart)
-      date.setUTCDate(activityStart.getUTCDate() + index)
-      const key = date.toISOString().slice(0, 10)
+      const date = new Date(activityStart);
+      date.setUTCDate(activityStart.getUTCDate() + index);
+      const key = date.toISOString().slice(0, 10);
       return {
         key,
         label: shortDateFormatter.format(date),
         count: activityCounts.get(key) ?? 0,
-      }
-    }
-  )
+      };
+    },
+  );
   const distribution = [...lists]
     .sort((first, second) => second._count.words - first._count.words)
-    .slice(0, 5)
+    .slice(0, 5);
 
-  const formattedDate = new Intl.DateTimeFormat('fr-FR', {
-    timeZone: 'Asia/Jerusalem',
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  }).format(today)
+  const formattedDate = new Intl.DateTimeFormat("fr-FR", {
+    timeZone: "Asia/Jerusalem",
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(today);
+
+  const reviewWords = recentWords.filter(
+    (word) => word.translationsWords.length,
+  );
+  const latest = lists.find((list) => list._count.words > 0);
+  const playHref = latest
+    ? `/account/test?list=personal:${encodeURIComponent(latest.id)}`
+    : "/account/lists";
 
   return (
-    <section className="min-h-screen w-full min-w-0 px-4 py-6 sm:p-6">
-      <div className="mx-auto w-full max-w-7xl space-y-6">
-        <header className="relative overflow-hidden rounded-2xl bg-primary px-5 py-7 text-primary-foreground sm:px-8 sm:py-9">
-          <div className="relative z-10 flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="capitalize text-sm text-primary-foreground/75">
-                {formattedDate}
-              </p>
-              <h1 className="mt-2 text-3xl font-bold sm:text-4xl">
-                Bonjour, {session.user.name}
-              </h1>
-              <p className="mt-2 max-w-xl text-sm text-primary-foreground/80 sm:text-base">
-                Continuez à enrichir votre vocabulaire, un mot à la fois.
-              </p>
+    <section className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-8">
+      <div className="space-y-10">
+        <header className="grid items-center gap-7 lg:grid-cols-[1fr_0.9fr] lg:gap-16">
+          <div className="min-w-0">
+            <p className="text-sm first-letter:uppercase">{formattedDate}</p>
+            <h1 className="mt-3 lg:text-7xl! wrap-anywhere">
+              Bonjour, <em>{session.user.name}</em>
+            </h1>
+            <p className="mt-3 text-sm">
+              {totalWords} {totalWords > 1 ? "mots" : "mot"} · {lists.length}{" "}
+              {lists.length > 1 ? "listes" : "liste"} · {languageCount}{" "}
+              {languageCount > 1 ? "langues" : "langue"}
+            </p>
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Button asChild>
+                <Link href={playHref}>
+                  {totalWords
+                    ? "Réviser ma dernière liste"
+                    : lists.length
+                      ? "Ajouter des mots"
+                      : "Créer ma première liste"}
+                  <ArrowRight />
+                </Link>
+              </Button>
+              <Button asChild variant="outline">
+                <Link href={totalWords ? "/account/lists" : "/account/library"}>
+                  {totalWords ? "Mes listes" : "Bibliothèque"}
+                </Link>
+              </Button>
             </div>
-            <Button asChild variant="secondary" size="lg" className="self-start">
-              <Link href="/account/words">
-                Voir tous mes mots
-                <ArrowRight className="size-4" />
-              </Link>
-            </Button>
           </div>
-          <div className="absolute -right-12 -top-16 size-56 rounded-full bg-white/10" />
-          <div className="absolute -bottom-24 right-32 size-48 rounded-full bg-white/5" />
+          {reviewWords.length ? (
+            <QuickReview
+              key={reviewWords.map((word) => word.id).join(",")}
+              words={reviewWords}
+            />
+          ) : (
+            <Image
+              src="/reader.svg"
+              width={300}
+              height={236}
+              alt=""
+              unoptimized
+              loading="eager"
+              className="mx-auto w-48 sm:w-72"
+            />
+          )}
         </header>
 
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard
-            icon={<Layers3 className="size-5" />}
-            label="Listes"
-            value={lists.length}
-          />
-          <StatCard
-            icon={<BookOpen className="size-5" />}
-            label="Mots"
-            value={totalWords}
-          />
-          <StatCard
-            icon={<Languages className="size-5" />}
-            label="Langues"
-            value={languageCount}
-          />
-          <StatCard
-            icon={<Clock3 className="size-5" />}
-            label="Dernière liste"
-            value={lists[0]?.name ?? 'Aucune'}
-            compact
-          />
-        </div>
+        <section>
+          <SectionHeader title="Listes récentes" href="/account/lists" />
+          {lists.length ? (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {lists.slice(0, 3).map((list) => (
+                <Notebook
+                  key={list.id}
+                  href={`/account/lists/${list.id}`}
+                  title={list.name}
+                  count={list._count.words}
+                  language={list.language}
+                  translations={list.translationLists.map((t) => t.language)}
+                />
+              ))}
+            </div>
+          ) : (
+            <EmptySection
+              text="Créez votre première liste pour commencer."
+              href="/account/lists"
+              action="Créer une liste"
+            />
+          )}
+        </section>
 
         <div className="grid gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(280px,1fr)]">
-          <section className="min-w-0 rounded-xl border bg-card p-5 sm:p-6">
+          <section className="min-w-0 border-t border-foreground pt-5">
             <div className="mb-6">
-              <h2 className="font-semibold">Mots ajoutés</h2>
+              <h2 className="font-serif text-3xl">Mots ajoutés</h2>
               <p className="text-sm text-muted-foreground">
                 Votre activité durant les 30 derniers jours.
               </p>
@@ -204,9 +233,9 @@ async function renderHomePage() {
             <ActivityChart points={activity} />
           </section>
 
-          <section className="rounded-xl border bg-card p-5 sm:p-6">
+          <section className="border-t border-foreground pt-5">
             <div className="mb-6">
-              <h2 className="font-semibold">Répartition par liste</h2>
+              <h2 className="font-serif text-3xl">Répartition par liste</h2>
               <p className="text-sm text-muted-foreground">
                 Vos cinq listes les plus remplies.
               </p>
@@ -214,243 +243,79 @@ async function renderHomePage() {
             <DistributionChart lists={distribution} />
           </section>
         </div>
-
-        <div className="grid gap-6 lg:grid-cols-2">
-          <section className="overflow-hidden rounded-xl border bg-card">
-            <SectionHeader
-              title="Listes récentes"
-              description="Reprenez rapidement là où vous vous êtes arrêté."
-              href="/account/lists"
-            />
-            {lists.length > 0 ? (
-              <div className="divide-y">
-                {lists.slice(0, 3).map((list) => (
-                  <Link
-                    key={list.id}
-                    href={`/account/lists/${list.id}`}
-                    className="flex min-w-0 items-center gap-4 px-5 py-4 transition-colors hover:bg-muted/40 sm:px-6"
-                  >
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                      <BookOpen className="size-5" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate font-medium capitalize">{list.name}</p>
-                      <p className="truncate text-sm text-muted-foreground capitalize">
-                        {list.language} · {list.translationLists.map(({ language }) => language).join(', ')}
-                      </p>
-                    </div>
-                    <span className="shrink-0 text-sm text-muted-foreground">
-                      {list._count.words} {list._count.words > 1 ? 'mots' : 'mot'}
-                    </span>
-                    <ArrowRight className="size-4 shrink-0 text-muted-foreground" />
-                  </Link>
-                ))}
-              </div>
-            ) : (
-              <EmptySection
-                text="Créez votre première liste pour commencer."
-                href="/account/lists"
-                action="Créer une liste"
-              />
-            )}
-          </section>
-
-          <section className="overflow-hidden rounded-xl border bg-card">
-            <SectionHeader
-              title="Derniers mots"
-              description="Les mots ajoutés le plus récemment."
-              href="/account/words"
-            />
-            {recentWords.length > 0 ? (
-              <div className="divide-y">
-                {recentWords.map((word) => (
-                  <div
-                    key={word.id}
-                    className="flex min-w-0 items-start gap-4 px-5 py-3.5 sm:px-6"
-                  >
-                    <div className="min-w-0 flex-1 capitalize">
-                      <p className="break-words font-medium text-primary">{word.text}</p>
-                      <p className="mt-0.5 break-words text-sm text-muted-foreground">
-                        {word.translationsWords
-                          .map((translation) => translation.text)
-                          .join(' · ')}
-                      </p>
-                    </div>
-                    {word.list ? (
-                      <Link
-                        href={`/account/lists/${word.list.id}`}
-                        className="max-w-32 shrink-0 truncate text-xs text-muted-foreground hover:text-primary"
-                      >
-                        {word.list.name}
-                      </Link>
-                    ) : null}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <EmptySection
-                text="Les mots que vous ajoutez apparaîtront ici."
-                href="/account/lists"
-                action="Voir mes listes"
-              />
-            )}
-          </section>
-        </div>
-
-        <section className="flex flex-col gap-4 rounded-xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-          <div>
-            <h2 className="font-semibold">Actions rapides</h2>
-            <p className="text-sm text-muted-foreground">
-              Lancez une partie ou gérez votre vocabulaire.
-            </p>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Button asChild>
-              <Link href="/account/test">
-                <Gamepad2 className="size-4" />
-                Jouer
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/account/lists">
-                <ListPlus className="size-4" />
-                Gérer mes listes
-              </Link>
-            </Button>
-            <Button asChild variant="outline">
-              <Link href="/account/words">
-                <BookOpen className="size-4" />
-                Tous mes mots
-              </Link>
-            </Button>
-          </div>
-        </section>
       </div>
     </section>
-  )
-}
-
-function StatCard({
-  icon,
-  label,
-  value,
-  compact = false,
-}: {
-  icon: React.ReactNode
-  label: string
-  value: string | number
-  compact?: boolean
-}) {
-  return (
-    <div className="flex items-center gap-4 rounded-xl border bg-card p-5">
-      <div className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-        {icon}
-      </div>
-      <div className="min-w-0">
-        <p className="text-sm text-muted-foreground">{label}</p>
-        <p className={compact ? 'truncate text-lg font-semibold' : 'text-2xl font-bold'}>
-          {value}
-        </p>
-      </div>
-    </div>
-  )
+  );
 }
 
 function ActivityChart({ points }: { points: ActivityPoint[] }) {
-  const width = 900
-  const height = 220
-  const left = 34
-  const top = 14
-  const bottom = 34
-  const plotHeight = height - top - bottom
-  const plotWidth = width - left - 8
-  const slotWidth = plotWidth / points.length
-  const barWidth = Math.max(8, slotWidth * 0.58)
-  const maxValue = Math.max(1, ...points.map(({ count }) => count))
+  const peak = Math.max(...points.map(({ count }) => count));
+  if (!peak) {
+    return (
+      <p className="py-12 text-center text-sm text-muted-foreground">
+        Aucun mot ajouté ces 30 derniers jours.
+      </p>
+    );
+  }
 
+  // Keep all 30 days visible while keeping the labels at a readable size.
+  const scale = peak + (peak % 2);
   return (
-    <div className="w-full min-w-0 overflow-hidden">
-      <svg
-        viewBox={`0 0 ${width} ${height}`}
-        role="img"
-        aria-label="Histogramme des mots ajoutés pendant les 30 derniers jours"
-        className="h-auto w-full min-w-150"
+    <div className="grid grid-cols-[auto_1fr] gap-x-3 text-xs tabular-nums text-muted-foreground">
+      <div
+        aria-hidden="true"
+        className="-my-2 flex flex-col justify-between text-right"
       >
-        <title>Mots ajoutés pendant les 30 derniers jours</title>
-        {[0, 0.5, 1].map((ratio) => {
-          const y = top + plotHeight * ratio
-          const value = Math.round(maxValue * (1 - ratio))
+        <span>{scale}</span>
+        <span>{scale / 2}</span>
+        <span>0</span>
+      </div>
+      <ol
+        aria-label="Mots ajoutés par jour"
+        className="relative flex h-40 items-end gap-0.5 border-y before:absolute before:inset-x-0 before:top-1/2 before:border-t sm:gap-1"
+      >
+        {points.map(({ key, label, count }) => {
+          const tooltip = `${label} · ${count} ${count > 1 ? "mots" : "mot"}`;
           return (
-            <g key={ratio}>
-              <line
-                x1={left}
-                x2={width}
-                y1={y}
-                y2={y}
-                stroke="var(--border)"
-                strokeWidth="1"
+            <li
+              key={key}
+              title={tooltip}
+              className="relative flex h-full min-w-0 flex-1 items-end"
+            >
+              <span className="sr-only">{tooltip}</span>
+              <span
+                className="w-full rounded-t-sm bg-[#7356b2]"
+                style={{
+                  height: `${(100 * count) / scale}%`,
+                  minHeight: count ? 3 : 0,
+                }}
               />
-              <text
-                x={left - 8}
-                y={y + 4}
-                textAnchor="end"
-                fontSize="11"
-                fill="var(--muted-foreground)"
-              >
-                {value}
-              </text>
-            </g>
-          )
+            </li>
+          );
         })}
-        {points.map((point, index) => {
-          const barHeight = (point.count / maxValue) * plotHeight
-          const x = left + index * slotWidth + (slotWidth - barWidth) / 2
-          const y = top + plotHeight - barHeight
-          const showLabel = index % 5 === 0 || index === points.length - 1
-          const tooltip = `${point.label} : ${point.count} ${point.count > 1 ? 'mots' : 'mot'}`
-          return (
-            <g key={point.key}>
-              <title>{tooltip}</title>
-              <rect
-                x={x}
-                y={y}
-                width={barWidth}
-                height={Math.max(point.count > 0 ? 3 : 0, barHeight)}
-                rx="4"
-                fill="var(--primary)"
-              />
-              {showLabel ? (
-                <text
-                  x={x + barWidth / 2}
-                  y={height - 10}
-                  textAnchor="middle"
-                  fontSize="10"
-                  fill="var(--muted-foreground)"
-                >
-                  {point.label}
-                </text>
-              ) : null}
-            </g>
-          )
-        })}
-      </svg>
+      </ol>
+      <div aria-hidden="true" className="col-start-2 mt-3 flex justify-between">
+        <span>{points[0].label}</span>
+        <span>{points[14].label}</span>
+        <span>{points[points.length - 1].label}</span>
+      </div>
     </div>
-  )
+  );
 }
 
 function DistributionChart({
   lists,
 }: {
-  lists: Array<{ id: string; name: string; _count: { words: number } }>
+  lists: Array<{ id: string; name: string; _count: { words: number } }>;
 }) {
-  const maxWords = Math.max(1, ...lists.map((list) => list._count.words))
+  const maxWords = Math.max(1, ...lists.map((list) => list._count.words));
 
   if (lists.length === 0) {
     return (
       <p className="py-12 text-center text-sm text-muted-foreground">
         Aucune donnée à afficher.
       </p>
-    )
+    );
   }
 
   return (
@@ -472,29 +337,20 @@ function DistributionChart({
         </div>
       ))}
     </div>
-  )
+  );
 }
 
-function SectionHeader({
-  title,
-  description,
-  href,
-}: {
-  title: string
-  description: string
-  href: string
-}) {
+function SectionHeader({ title, href }: { title: string; href: string }) {
   return (
-    <div className="flex items-start justify-between gap-4 border-b px-5 py-4 sm:px-6">
+    <div className="mb-5 flex items-center justify-between gap-2 border-t border-foreground pt-4">
       <div>
-        <h2 className="font-semibold">{title}</h2>
-        <p className="text-sm text-muted-foreground">{description}</p>
+        <h2 className="font-serif text-3xl">{title}</h2>
       </div>
       <Button asChild variant="ghost" size="sm">
         <Link href={href}>Tout voir</Link>
       </Button>
     </div>
-  )
+  );
 }
 
 function EmptySection({
@@ -502,9 +358,9 @@ function EmptySection({
   href,
   action,
 }: {
-  text: string
-  href: string
-  action: string
+  text: string;
+  href: string;
+  action: string;
 }) {
   return (
     <div className="px-5 py-10 text-center sm:px-6">
@@ -513,5 +369,5 @@ function EmptySection({
         <Link href={href}>{action}</Link>
       </Button>
     </div>
-  )
+  );
 }

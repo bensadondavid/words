@@ -24,9 +24,11 @@ import {
 } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { ShareList } from './ShareList'
 import { SpeakButton } from '@/components/ui/speak-button'
 
 export type ListDetail = {
+  shared: boolean
   id: string
   name: string
   language: string
@@ -265,7 +267,7 @@ export default function ListDetailPage({
   }
 
   return (
-    <section className="min-h-screen w-full min-w-0 px-4 py-6 sm:p-6">
+    <section className="mx-auto w-full min-w-0 max-w-6xl px-4 pt-6 pb-12 sm:px-6 lg:px-8">
       <div className="w-full min-w-0">
         <Button asChild variant="ghost" className="mb-5 -ml-2.5 mb-5">
           <Link href="/account/lists">
@@ -274,7 +276,7 @@ export default function ListDetailPage({
           </Link>
         </Button>
 
-        <header className="flex flex-col gap-5 border-b pb-6 sm:flex-row sm:items-end sm:justify-between">
+        <header className="flex flex-col gap-5 border-l-8 border-[#635090] bg-secondary p-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
             <p className="text-sm font-medium text-muted-foreground capitalize">
               {list.language}
@@ -284,7 +286,7 @@ export default function ListDetailPage({
               {list.translationLanguages.map((language) => (
                 <span
                   key={language}
-                  className="max-w-full break-all rounded-full bg-secondary px-3 py-1 text-sm capitalize"
+                  className="max-w-full break-all rounded-full bg-background px-3 py-1 text-sm capitalize"
                 >
                   {language}
                 </span>
@@ -293,6 +295,10 @@ export default function ListDetailPage({
           </div>
 
           <div className="flex flex-wrap gap-2 self-start sm:self-auto">
+            <ShareList key={list.id} listId={list.id} active={list.shared}/>
+            {wordCount > 0 && <Button asChild variant="outline">
+              <Link href={`/account/test?list=personal:${encodeURIComponent(list.id)}`}>Jouer</Link>
+            </Button>}
             <Button asChild variant="outline">
               <Link href={`/account/import?listId=${list.id}`}>
                 <FileSpreadsheet className="size-4" />
@@ -326,11 +332,11 @@ export default function ListDetailPage({
           </div>
         ) : (
           <>
-            <div className="grid w-full min-w-0 gap-4 md:hidden">
+            <div className="grid w-full min-w-0 gap-4 @min-[900px]:hidden">
               {words.map((word) => (
                 <article
                   key={word.id}
-                  className="w-full min-w-0 overflow-hidden rounded-xl border bg-card p-4 shadow-sm capitalize"
+                  className="w-full min-w-0 overflow-hidden rounded-xl border bg-card p-4  capitalize"
                 >
                   <div className="flex min-w-0 items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
@@ -383,7 +389,7 @@ export default function ListDetailPage({
               ))}
             </div>
 
-            <div className="hidden overflow-hidden rounded-xl border bg-card md:block">
+            <div className="hidden overflow-hidden rounded-xl border bg-card @min-[900px]:block">
               <table className="w-full table-fixed text-left text-sm">
                 <thead className="border-b bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
                   <tr>

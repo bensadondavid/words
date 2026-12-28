@@ -1,5 +1,8 @@
 'use client'
 
+import { normalizeAnswer, type ReviewCard } from '@/lib/study/practice'
+import { Sprint } from './Sprint'
+import { Flashcards } from './Flashcards'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import {
@@ -9,7 +12,6 @@ import {
   CircleAlert,
   Gamepad2,
   LoaderCircle,
-  Sparkles,
   Trophy,
   X,
 } from 'lucide-react'
@@ -18,7 +20,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SpeakButton } from '@/components/ui/speak-button'
 
-type GameTranslation = { text: string; language: string; note?: string | null }
+type GameTranslation = { id: string; text: string; language: string; note?: string | null }
 type GameWord = {
   id: string
   text: string
@@ -35,17 +37,18 @@ export type GameList = {
   wordCount: number
 }
 
-type GameMode = 'writing' | 'quiz'
+const modeLabels = {
+  writing: 'Écriture',
+  quiz: 'QCM',
+  cards: 'Flashcards',
+  sprint: 'Contre-la-montre',
+}
+type GameMode = keyof typeof modeLabels
 type GameDirection = 'forward' | 'reverse' | 'mixed'
 type Screen = 'setup' | 'playing' | 'results'
 
-type Question = {
+type Question = ReviewCard & {
   id: string
-  prompt: string
-  promptNote?: string | null
-  promptLanguage: string
-  answerLanguage: string
-  acceptedAnswers: string[]
   options: string[]
 }
 
@@ -68,16 +71,18 @@ function shuffle<T>(values: T[]) {
   return result
 }
 
-function normalizeAnswer(value: string) {
-  return value
-    .trim()
-    .toLocaleLowerCase()
-    .replace(/[’‘]/g, "'")
-    .replace(/\s+/g, ' ')
-}
-
 function unique(values: string[]) {
   return [...new Set(values.map((value) => value.trim()).filter(Boolean))]
+}
+
+// Both game endpoints return translations filtered to the requested language.
+function supportsQuiz(words: GameWord[], direction: GameDirection) {
+  const source = unique(words.map((word) => word.text))
+  const target = unique(words.flatMap((word) => word.translations.map((t) => t.text)))
+  return (
+    (direction === 'forward' || source.length >= 4) &&
+    (direction === 'reverse' || target.length >= 4)
+  )
 }
 
 function getInitialTargetLanguage(list?: GameList) {
@@ -101,9 +106,11 @@ function isGameWord(value: unknown): value is GameWord {
     typeof word.text === 'string' &&
     (word.note == null || typeof word.note === 'string') &&
     Array.isArray(word.translations) &&
+    word.translations.length > 0 &&
     word.translations.every(
       (translation) =>
         Boolean(translation) &&
+        typeof translation.id === 'string' &&
         typeof translation.text === 'string' &&
         typeof translation.language === 'string' &&
         (translation.note == null || typeof translation.note === 'string')
@@ -114,26 +121,22 @@ function isGameWord(value: unknown): value is GameWord {
 export default function GamePage({
   lists,
   initialListKey,
+  reviews,
 }: {
   lists: GameList[]
+  reviews: ReviewCard[]
   initialListKey?: string
 }) {
-  const requestedList = lists.find(
-    (list) => getGameListKey(list) === initialListKey
-  )
+  const requestedList = lists.find((list) => getGameListKey(list) === initialListKey)
   const firstList =
     requestedList ??
-    lists.find(
-      (list) => list.wordCount > 0 && list.translationLanguages.length > 0
-    ) ??
+    lists.find((list) => list.wordCount > 0 && list.translationLanguages.length > 0) ??
     lists[0]
+  const [dueRound, setDueRound] = useState<ReviewCard[] | null>(null)
+  const [roundId, setRoundId] = useState(0)
   const [screen, setScreen] = useState<Screen>('setup')
-  const [selectedListKey, setSelectedListKey] = useState(
-    firstList ? getGameListKey(firstList) : ''
-  )
-  const [targetLanguage, setTargetLanguage] = useState(
-    getInitialTargetLanguage(firstList)
-  )
+  const [selectedListKey, setSelectedListKey] = useState(firstList ? getGameListKey(firstList) : '')
+  const [targetLanguage, setTargetLanguage] = useState(getInitialTargetLanguage(firstList))
   const [mode, setMode] = useState<GameMode>('writing')
   const [direction, setDirection] = useState<GameDirection>('forward')
   const [amount, setAmount] = useState<QuestionAmount>(10)
@@ -151,31 +154,13 @@ export default function GamePage({
     [lists, selectedListKey]
   )
 
-  const wordCacheKey = selectedList
-    ? getWordCacheKey(selectedList, targetLanguage)
-    : ''
+  const wordCacheKey = selectedList ? getWordCacheKey(selectedList, targetLanguage) : ''
   const cachedWords = wordCacheKey ? wordCache[wordCacheKey] : undefined
-  const playableWords = cachedWords ?? []
-  const wordsLoaded = cachedWords !== undefined
-  const availableWordCount = wordsLoaded
-    ? playableWords.length
-    : selectedList?.wordCount ?? 0
-
-  const sourceAnswers = unique(playableWords.map((word) => word.text))
-  const targetAnswers = unique(
-    playableWords.flatMap((word) =>
-      word.translations
-        .filter((translation) => translation.language === targetLanguage)
-        .map((translation) => translation.text)
-    )
+  const availableWordCount = cachedWords?.length ?? selectedList?.wordCount ?? 0
+  const quizAvailable = useMemo(
+    () => (cachedWords ? supportsQuiz(cachedWords, direction) : availableWordCount >= 4),
+    [cachedWords, direction, availableWordCount]
   )
-  const quizAvailable = wordsLoaded
-    ? direction === 'forward'
-      ? targetAnswers.length >= 4
-      : direction === 'reverse'
-        ? sourceAnswers.length >= 4
-        : sourceAnswers.length >= 4 && targetAnswers.length >= 4
-    : availableWordCount >= 4
 
   function changeList(listKey: string) {
     const nextList = lists.find((list) => getGameListKey(list) === listKey)
@@ -185,50 +170,44 @@ export default function GamePage({
   }
 
   function createQuestions(words: GameWord[], list: GameList) {
-    const currentSourceAnswers = unique(words.map((word) => word.text))
-    const currentTargetAnswers = unique(
-      words.flatMap((word) =>
-        word.translations.map((translation) => translation.text)
-      )
-    )
+    const currentSourceAnswers = mode === 'quiz' ? unique(words.map((word) => word.text)) : []
+    const currentTargetAnswers =
+      mode === 'quiz'
+        ? unique(words.flatMap((word) => word.translations.map((translation) => translation.text)))
+        : []
     const questionLimit =
-      amount === 'all' ? words.length : Math.min(amount, words.length)
+      mode === 'sprint' || amount === 'all' ? words.length : Math.min(amount, words.length)
     const selectedWords = shuffle(words).slice(0, questionLimit)
 
     return selectedWords.map((word, index) => {
       const matchingTranslations = word.translations.filter(
         (translation) => translation.language === targetLanguage
       )
-      const translations = unique(
-        matchingTranslations.map((translation) => translation.text)
-      )
+      const translations = unique(matchingTranslations.map((translation) => translation.text))
       const resolvedDirection =
-        direction === 'mixed'
-          ? Math.random() > 0.5
-            ? 'forward'
-            : 'reverse'
-          : direction
+        direction === 'mixed' ? (Math.random() > 0.5 ? 'forward' : 'reverse') : direction
       const isForward = resolvedDirection === 'forward'
       const promptTranslation = isForward
         ? undefined
-        : matchingTranslations[
-            Math.floor(Math.random() * matchingTranslations.length)
-          ]
+        : matchingTranslations[Math.floor(Math.random() * matchingTranslations.length)]
       const acceptedAnswers = isForward ? translations : [word.text]
-      const possibleAnswers = isForward
-        ? currentTargetAnswers
-        : currentSourceAnswers
-      const distractors = shuffle(
-        possibleAnswers.filter(
-          (candidate) =>
-            !acceptedAnswers.some(
-              (validAnswer) =>
-                normalizeAnswer(validAnswer) === normalizeAnswer(candidate)
-            )
-        )
-      ).slice(0, 3)
+      const possibleAnswers = isForward ? currentTargetAnswers : currentSourceAnswers
+      const distractors =
+        mode !== 'quiz'
+          ? []
+          : shuffle(
+              possibleAnswers.filter(
+                (candidate) =>
+                  !acceptedAnswers.some(
+                    (validAnswer) => normalizeAnswer(validAnswer) === normalizeAnswer(candidate)
+                  )
+              )
+            ).slice(0, 3)
 
       return {
+        wordId: word.id,
+        translationId: matchingTranslations[0].id,
+        official: list.source === 'official',
         id: `${word.id}-${resolvedDirection}-${index}`,
         prompt: isForward ? word.text : (promptTranslation?.text ?? ''),
         promptNote: isForward ? word.note : promptTranslation?.note,
@@ -241,6 +220,8 @@ export default function GamePage({
   }
 
   function beginRound(roundQuestions: Question[]) {
+    window.scrollTo(0, 0)
+    setRoundId((id) => id + 1)
     setQuestions(roundQuestions)
     setQuestionIndex(0)
     setAnswer('')
@@ -263,10 +244,9 @@ export default function GamePage({
           selectedList.source === 'official'
             ? `/api/official-lists/${selectedList.id}/game`
             : `/api/lists/${selectedList.id}/game`
-        const response = await fetch(
-          `${gamePath}?language=${encodeURIComponent(targetLanguage)}`,
-          { cache: 'no-store' }
-        )
+        const response = await fetch(`${gamePath}?language=${encodeURIComponent(targetLanguage)}`, {
+          cache: 'no-store',
+        })
         const data = (await response.json().catch(() => null)) as
           | { words: GameWord[] }
           | { error?: string }
@@ -280,7 +260,13 @@ export default function GamePage({
           )
         }
 
-        if (!Array.isArray(data.words) || !data.words.every(isGameWord)) {
+        if (
+          !Array.isArray(data.words) ||
+          !data.words.every(
+            (word) =>
+              isGameWord(word) && word.translations.some((t) => t.language === targetLanguage)
+          )
+        ) {
           throw new Error('Les données reçues pour la partie sont invalides.')
         }
 
@@ -289,35 +275,16 @@ export default function GamePage({
       }
 
       if (!words.length) {
-        throw new Error(
-          `Cette liste ne contient aucun mot traduit en ${targetLanguage}.`
-        )
+        throw new Error(`Cette liste ne contient aucun mot traduit en ${targetLanguage}.`)
       }
 
-      const loadedSourceAnswers = unique(words.map((word) => word.text))
-      const loadedTargetAnswers = unique(
-        words.flatMap((word) =>
-          word.translations.map((translation) => translation.text)
-        )
-      )
-      const loadedQuizAvailable =
-        direction === 'forward'
-          ? loadedTargetAnswers.length >= 4
-          : direction === 'reverse'
-            ? loadedSourceAnswers.length >= 4
-            : loadedSourceAnswers.length >= 4 && loadedTargetAnswers.length >= 4
-
-      if (mode === 'quiz' && !loadedQuizAvailable) {
-        throw new Error(
-          'Le QCM nécessite au moins quatre réponses différentes.'
-        )
+      if (mode === 'quiz' && !supportsQuiz(words, direction)) {
+        throw new Error('Le QCM nécessite au moins quatre réponses différentes.')
       }
 
       beginRound(createQuestions(words, selectedList))
     } catch (error) {
-      setSetupError(
-        error instanceof Error ? error.message : 'Une erreur est survenue.'
-      )
+      setSetupError(error instanceof Error ? error.message : 'Une erreur est survenue.')
     } finally {
       setLoadingGame(false)
     }
@@ -339,10 +306,7 @@ export default function GamePage({
     setResults((current) => [...current, result])
 
     if (!result.correct) {
-      setQuestions((current) => [
-        ...current,
-        { ...question, options: shuffle(question.options) },
-      ])
+      setQuestions((current) => [...current, { ...question, options: shuffle(question.options) }])
     }
   }
 
@@ -369,13 +333,15 @@ export default function GamePage({
   const incorrectAttempts = results.filter((result) => !result.correct).length
   const questionGoal = new Set(questions.map((question) => question.id)).size
   const masteredCount = new Set(
-    results
-      .filter((result) => result.correct)
-      .map((result) => result.question.id)
+    results.filter((result) => result.correct).map((result) => result.question.id)
   ).size
   const score = results.length ? Math.round((correctCount / results.length) * 100) : 0
 
+  if (dueRound) return <Flashcards cards={dueRound} leave={() => setDueRound(null)} />
   if (screen === 'playing' && currentQuestion) {
+    if (mode === 'cards') return <Flashcards cards={questions} leave={leaveGame} />
+    if (mode === 'sprint')
+      return <Sprint key={roundId} cards={questions} leave={leaveGame} replay={startGame} />
     return (
       <GameRound
         question={currentQuestion}
@@ -408,24 +374,36 @@ export default function GamePage({
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 pb-12 pt-2 sm:px-6 lg:px-8">
+    <div className="mx-auto w-full max-w-6xl px-4 pb-12 pt-6 sm:px-6 lg:px-8">
       <header className="mb-8">
-        <div className="flex items-center gap-2 text-sm font-semibold text-primary">
-          <Sparkles className="size-4" /> Entraînement
-        </div>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Jouer</h1>
-        <p className="mt-2 max-w-2xl text-muted-foreground">
-          Choisissez une liste et entraînez-vous à retrouver ses traductions.
-        </p>
+        <h1>Préparer ma partie</h1>
       </header>
 
+      <section className="mb-7 flex flex-wrap items-center justify-between gap-4 border-l-4 border-[#635090] bg-secondary/50 p-5">
+        <div>
+          <h2 className="font-serif text-3xl">Répétition espacée</h2>
+          <p className="mt-1 text-sm">
+            {reviews.length
+              ? 'Révisez les cartes arrivées à échéance, toutes listes confondues.'
+              : 'Aucune carte à revoir maintenant. Utilisez les flashcards pour programmer vos révisions.'}
+          </p>
+        </div>
+        {!!reviews.length && (
+          <Button
+            onClick={() => {
+              window.scrollTo(0, 0)
+              setDueRound(reviews)
+            }}
+          >
+            Réviser {reviews.length} carte{reviews.length > 1 ? 's' : ''}
+          </Button>
+        )}
+      </section>
       {!lists.length ? (
         <EmptyGameState />
       ) : (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
-          <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
-            <h2 className="text-xl font-bold">Préparer la partie</h2>
-
+        <div className="grid gap-6 @min-[950px]:grid-cols-[minmax(0,1fr)_320px]">
+          <fieldset disabled={loadingGame} className="min-w-0 border-t border-foreground">
             <div className="mt-6 grid gap-5 sm:grid-cols-2">
               <SelectField
                 label="Liste"
@@ -433,10 +411,7 @@ export default function GamePage({
                 onChange={changeList}
                 options={lists.map((list) => ({
                   value: getGameListKey(list),
-                  label:
-                    list.source === 'official'
-                      ? `${list.name} · Officielle`
-                      : list.name,
+                  label: list.source === 'official' ? `${list.name} · Officielle` : list.name,
                 }))}
               />
               <SelectField
@@ -455,6 +430,18 @@ export default function GamePage({
             </div>
 
             <OptionGroup label="Mode de jeu" columns="sm:grid-cols-2">
+              <OptionButton
+                active={mode === 'cards'}
+                onClick={() => setMode('cards')}
+                title="Flashcards"
+                description="Retournez la carte et évaluez votre réponse."
+              />
+              <OptionButton
+                active={mode === 'sprint'}
+                onClick={() => setMode('sprint')}
+                title="Contre-la-montre"
+                description="Écrivez le plus de traductions possible en 60 secondes."
+              />
               <OptionButton
                 active={mode === 'writing'}
                 onClick={() => setMode('writing')}
@@ -488,25 +475,28 @@ export default function GamePage({
               />
             </OptionGroup>
 
-            <fieldset className="mt-7">
-              <legend className="text-sm font-semibold">Nombre de questions</legend>
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                {questionAmounts.map((value) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => setAmount(value)}
-                    className={`rounded-lg border px-2 py-2.5 text-sm font-semibold transition-colors ${
-                      amount === value
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'bg-background hover:border-primary'
-                    }`}
-                  >
-                    {value === 'all' ? 'Toute la liste' : value}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
+            {mode !== 'sprint' && (
+              <fieldset className="mt-7">
+                <legend className="text-sm font-semibold">Nombre de questions</legend>
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {questionAmounts.map((value) => (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={amount === value}
+                      onClick={() => setAmount(value)}
+                      className={`rounded-lg border px-2 py-2.5 text-sm font-semibold transition-colors ${
+                        amount === value
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'bg-background hover:border-primary'
+                      }`}
+                    >
+                      {value === 'all' ? 'Toute la liste' : value}
+                    </button>
+                  ))}
+                </div>
+              </fieldset>
+            )}
 
             {availableWordCount === 0 && (
               <Warning>
@@ -515,14 +505,15 @@ export default function GamePage({
             )}
             {mode === 'quiz' && !quizAvailable && (
               <Warning>
-                Le QCM nécessite au moins quatre réponses différentes. Choisissez le mode écriture ou ajoutez des mots.
+                Le QCM nécessite au moins quatre réponses différentes. Choisissez le mode écriture
+                ou ajoutez des mots.
               </Warning>
             )}
             {setupError && <Warning>{setupError}</Warning>}
 
             <Button
               size="lg"
-              className="mt-7 w-full sm:w-auto"
+              className="mt-7 w-full"
               onClick={startGame}
               disabled={
                 loadingGame ||
@@ -542,14 +533,16 @@ export default function GamePage({
                 </>
               )}
             </Button>
-          </section>
+          </fieldset>
 
-          <aside className="h-fit rounded-2xl border bg-card p-5 sm:p-6">
-            <div className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">
+          <aside className="h-fit min-w-0 rounded-xl border border-foreground bg-[#f9df9a] p-5 sm:p-6 lg:sticky lg:top-24">
+            <div className="flex size-11 items-center justify-center rounded-full bg-background text-primary">
               <Gamepad2 className="size-5" />
             </div>
-            <h2 className="mt-4 font-bold">{selectedList?.name ?? 'Votre partie'}</h2>
-            <dl className="mt-5 grid gap-4 text-sm">
+            <h2 className="mt-4 font-serif text-4xl wrap-anywhere">
+              {selectedList?.name ?? 'Votre partie'}
+            </h2>
+            <dl className="mt-5 grid gap-4 text-sm **:border-current/25">
               <Stat label="Mots disponibles" value={availableWordCount} />
               <Stat
                 label="Source"
@@ -560,14 +553,16 @@ export default function GamePage({
                 }
               />
               <Stat
-                label="Questions prévues"
+                label={mode === 'sprint' ? 'Durée' : 'Questions prévues'}
                 value={
-                  amount === 'all'
-                    ? availableWordCount
-                    : Math.min(amount, availableWordCount)
+                  mode === 'sprint'
+                    ? '60 secondes'
+                    : amount === 'all'
+                      ? availableWordCount
+                      : Math.min(amount, availableWordCount)
                 }
               />
-              <Stat label="Mode" value={mode === 'writing' ? 'Écriture' : 'QCM'} last />
+              <Stat label="Mode" value={modeLabels[mode]} last />
             </dl>
           </aside>
         </div>
@@ -623,18 +618,16 @@ function GameRound({
       </div>
 
       <div className="flex flex-1 items-center justify-center py-8">
-        <section className="w-full rounded-3xl border bg-card p-5 shadow-sm sm:p-10">
+        <section className="w-full border-t-4 border-foreground bg-card p-5 sm:p-10">
           <div className="mb-9 text-center">
-            <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
+            <span className="rounded-full bg-secondary/60 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
               {question.promptLanguage} → {question.answerLanguage}
             </span>
             <p className="mt-7 text-sm font-medium text-muted-foreground">
               Quelle est la traduction de
             </p>
             <div className="mt-2 flex items-center justify-center gap-2">
-              <h1 className="break-words text-3xl font-bold sm:text-5xl">
-                {question.prompt}
-              </h1>
+              <h1 className="break-words text-3xl font-bold sm:text-5xl">{question.prompt}</h1>
               <SpeakButton
                 text={question.prompt}
                 language={question.promptLanguage}
@@ -643,8 +636,7 @@ function GameRound({
             </div>
             {question.promptNote && (
               <p className="mx-auto mt-2 w-fit max-w-xl break-words rounded-lg bg-secondary px-3 py-1.5 text-sm text-muted-foreground sm:text-base">
-                <span className="font-semibold text-foreground">Note :</span>{' '}
-                {question.promptNote}
+                <span className="font-semibold text-foreground">Note :</span> {question.promptNote}
               </p>
             )}
           </div>
@@ -734,20 +726,21 @@ function ResultsScreen({
   replay: () => void
   leaveGame: () => void
 }) {
-  const groupedResults = [...results.reduce<Map<string, AnswerResult[]>>(
-    (groups, result) => {
-      const attempts = groups.get(result.question.id) ?? []
-      attempts.push(result)
-      groups.set(result.question.id, attempts)
-      return groups
-    },
-    new Map()
-  ).values()]
+  const groupedResults = [
+    ...results
+      .reduce<Map<string, AnswerResult[]>>((groups, result) => {
+        const attempts = groups.get(result.question.id) ?? []
+        attempts.push(result)
+        groups.set(result.question.id, attempts)
+        return groups
+      }, new Map())
+      .values(),
+  ]
 
   return (
     <div className="mx-auto w-full max-w-5xl px-4 pb-12 pt-4 sm:px-6 lg:px-8">
-      <section className="rounded-3xl border bg-card p-6 text-center shadow-sm sm:p-10">
-        <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+      <section className="rounded-3xl border bg-card p-6 text-center sm:p-10">
+        <div className="mx-auto flex size-16 items-center justify-center rounded-2xl bg-secondary/60 text-primary">
           <Trophy className="size-8" />
         </div>
         <p className="mt-5 text-sm font-semibold uppercase tracking-wider text-primary">
@@ -755,11 +748,13 @@ function ResultsScreen({
         </p>
         <h1 className="mt-2 text-3xl font-bold sm:text-4xl">{score} % de précision</h1>
         <p className="mt-2 text-muted-foreground">
-          {correctCount} mot{correctCount > 1 ? 's' : ''} maîtrisé{correctCount > 1 ? 's' : ''} en {results.length} tentative{results.length > 1 ? 's' : ''}
+          {correctCount} mot{correctCount > 1 ? 's' : ''} maîtrisé{correctCount > 1 ? 's' : ''} en{' '}
+          {results.length} tentative{results.length > 1 ? 's' : ''}
         </p>
         {incorrectAttempts > 0 && (
           <p className="mt-2 text-sm font-medium text-primary">
-            {incorrectAttempts} erreur{incorrectAttempts > 1 ? 's' : ''} corrigée{incorrectAttempts > 1 ? 's' : ''} grâce aux nouvelles tentatives.
+            {incorrectAttempts} erreur{incorrectAttempts > 1 ? 's' : ''} corrigée
+            {incorrectAttempts > 1 ? 's' : ''} grâce aux nouvelles tentatives.
           </p>
         )}
         <div className="mx-auto mt-8 flex max-w-2xl flex-col gap-3 sm:flex-row sm:justify-center">
@@ -808,7 +803,8 @@ function ResultsScreen({
                   </div>
                   {wrongAnswers.length > 0 && (
                     <p className="mt-1 break-words text-xs text-muted-foreground">
-                      Réponse{wrongAnswers.length > 1 ? 's' : ''} incorrecte{wrongAnswers.length > 1 ? 's' : ''} : {wrongAnswers.join(' · ')}
+                      Réponse{wrongAnswers.length > 1 ? 's' : ''} incorrecte
+                      {wrongAnswers.length > 1 ? 's' : ''} : {wrongAnswers.join(' · ')}
                     </p>
                   )}
                 </div>
@@ -837,7 +833,11 @@ function Feedback({ result }: { result: AnswerResult }) {
           : 'border-red-200 bg-red-50 text-red-900'
       }`}
     >
-      {result.correct ? <Check className="mt-0.5 size-5 shrink-0" /> : <X className="mt-0.5 size-5 shrink-0" />}
+      {result.correct ? (
+        <Check className="mt-0.5 size-5 shrink-0" />
+      ) : (
+        <X className="mt-0.5 size-5 shrink-0" />
+      )}
       <div className="min-w-0 flex-1">
         <p className="font-bold">{result.correct ? 'Bonne réponse !' : 'Pas tout à fait'}</p>
         {!result.correct && (
@@ -854,7 +854,13 @@ function Feedback({ result }: { result: AnswerResult }) {
   )
 }
 
-function SelectField({ label, value, onChange, options, disabled = false }: {
+function SelectField({
+  label,
+  value,
+  onChange,
+  options,
+  disabled = false,
+}: {
   label: string
   value: string
   onChange: (value: string) => void
@@ -871,14 +877,20 @@ function SelectField({ label, value, onChange, options, disabled = false }: {
         className="h-11 w-full rounded-md border bg-background px-3 font-normal outline-none disabled:cursor-not-allowed disabled:opacity-60 focus:ring-2 focus:ring-ring"
       >
         {options.map((option) => (
-          <option key={option.value} value={option.value}>{option.label}</option>
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
         ))}
       </select>
     </label>
   )
 }
 
-function OptionGroup({ label, columns, children }: {
+function OptionGroup({
+  label,
+  columns,
+  children,
+}: {
   label: string
   columns: string
   children: React.ReactNode
@@ -891,7 +903,13 @@ function OptionGroup({ label, columns, children }: {
   )
 }
 
-function OptionButton({ active, onClick, title, description, disabled = false }: {
+function OptionButton({
+  active,
+  onClick,
+  title,
+  description,
+  disabled = false,
+}: {
   active: boolean
   onClick: () => void
   title: string
@@ -902,13 +920,18 @@ function OptionButton({ active, onClick, title, description, disabled = false }:
     <button
       type="button"
       onClick={onClick}
+      aria-pressed={active}
       disabled={disabled}
-      className={`rounded-xl border p-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
-        active ? 'border-primary bg-primary/10 text-primary' : 'bg-background hover:border-primary'
+      className={`rounded-lg border p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+        active
+          ? 'border-primary bg-secondary text-primary shadow-[2px_2px_0_var(--foreground)]'
+          : 'bg-background hover:border-primary'
       }`}
     >
       <span className="block break-words text-sm font-bold">{title}</span>
-      {description && <span className="mt-1 block text-xs text-muted-foreground">{description}</span>}
+      {description && (
+        <span className="mt-1 block text-xs text-muted-foreground">{description}</span>
+      )}
     </button>
   )
 }
@@ -921,10 +944,18 @@ function Warning({ children }: { children: React.ReactNode }) {
   )
 }
 
-function Stat({ label, value, last = false }: { label: string; value: React.ReactNode; last?: boolean }) {
+function Stat({
+  label,
+  value,
+  last = false,
+}: {
+  label: string
+  value: React.ReactNode
+  last?: boolean
+}) {
   return (
     <div className={`flex items-center justify-between gap-3 pb-3 ${last ? '' : 'border-b'}`}>
-      <dt className="text-muted-foreground">{label}</dt>
+      <dt className="text-foreground">{label}</dt>
       <dd className="font-bold">{value}</dd>
     </div>
   )
@@ -948,11 +979,7 @@ function ResultValue({
         <p className="min-w-0 break-words font-semibold">{value}</p>
         <SpeakButton text={value} language={language} />
       </div>
-      {note && (
-        <p className="mt-0.5 break-words text-xs text-muted-foreground">
-          Note : {note}
-        </p>
-      )}
+      {note && <p className="mt-0.5 break-words text-xs text-muted-foreground">Note : {note}</p>}
     </div>
   )
 }
@@ -960,14 +987,16 @@ function ResultValue({
 function EmptyGameState() {
   return (
     <section className="rounded-2xl border border-dashed bg-card px-5 py-16 text-center">
-      <div className="mx-auto flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+      <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-background text-primary">
         <Gamepad2 className="size-6" />
       </div>
       <h2 className="mt-4 text-xl font-bold">Aucune liste disponible</h2>
       <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
         Créez votre première liste et ajoutez-y quelques mots pour commencer une partie.
       </p>
-      <Button asChild className="mt-6"><Link href="/account/lists">Créer une liste</Link></Button>
+      <Button asChild className="mt-6">
+        <Link href="/account/lists">Créer une liste</Link>
+      </Button>
     </section>
   )
 }

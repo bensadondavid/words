@@ -193,6 +193,7 @@ export type ListWhereInput = {
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   words?: Prisma.WordListRelationFilter
   translationLists?: Prisma.TranslationListsListRelationFilter
+  share?: Prisma.XOR<Prisma.ListShareNullableScalarRelationFilter, Prisma.ListShareWhereInput> | null
 }
 
 export type ListOrderByWithRelationInput = {
@@ -205,6 +206,7 @@ export type ListOrderByWithRelationInput = {
   user?: Prisma.UserOrderByWithRelationInput
   words?: Prisma.WordOrderByRelationAggregateInput
   translationLists?: Prisma.TranslationListsOrderByRelationAggregateInput
+  share?: Prisma.ListShareOrderByWithRelationInput
 }
 
 export type ListWhereUniqueInput = Prisma.AtLeast<{
@@ -220,6 +222,7 @@ export type ListWhereUniqueInput = Prisma.AtLeast<{
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
   words?: Prisma.WordListRelationFilter
   translationLists?: Prisma.TranslationListsListRelationFilter
+  share?: Prisma.XOR<Prisma.ListShareNullableScalarRelationFilter, Prisma.ListShareWhereInput> | null
 }, "id">
 
 export type ListOrderByWithAggregationInput = {
@@ -255,6 +258,7 @@ export type ListCreateInput = {
   user: Prisma.UserCreateNestedOneWithoutListsInput
   words?: Prisma.WordCreateNestedManyWithoutListInput
   translationLists?: Prisma.TranslationListsCreateNestedManyWithoutListInput
+  share?: Prisma.ListShareCreateNestedOneWithoutListInput
 }
 
 export type ListUncheckedCreateInput = {
@@ -266,6 +270,7 @@ export type ListUncheckedCreateInput = {
   updatedAt?: Date | string
   words?: Prisma.WordUncheckedCreateNestedManyWithoutListInput
   translationLists?: Prisma.TranslationListsUncheckedCreateNestedManyWithoutListInput
+  share?: Prisma.ListShareUncheckedCreateNestedOneWithoutListInput
 }
 
 export type ListUpdateInput = {
@@ -277,6 +282,7 @@ export type ListUpdateInput = {
   user?: Prisma.UserUpdateOneRequiredWithoutListsNestedInput
   words?: Prisma.WordUpdateManyWithoutListNestedInput
   translationLists?: Prisma.TranslationListsUpdateManyWithoutListNestedInput
+  share?: Prisma.ListShareUpdateOneWithoutListNestedInput
 }
 
 export type ListUncheckedUpdateInput = {
@@ -288,6 +294,7 @@ export type ListUncheckedUpdateInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   words?: Prisma.WordUncheckedUpdateManyWithoutListNestedInput
   translationLists?: Prisma.TranslationListsUncheckedUpdateManyWithoutListNestedInput
+  share?: Prisma.ListShareUncheckedUpdateOneWithoutListNestedInput
 }
 
 export type ListCreateManyInput = {
@@ -435,6 +442,20 @@ export type ListUpdateOneRequiredWithoutTranslationListsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ListUpdateToOneWithWhereWithoutTranslationListsInput, Prisma.ListUpdateWithoutTranslationListsInput>, Prisma.ListUncheckedUpdateWithoutTranslationListsInput>
 }
 
+export type ListCreateNestedOneWithoutShareInput = {
+  create?: Prisma.XOR<Prisma.ListCreateWithoutShareInput, Prisma.ListUncheckedCreateWithoutShareInput>
+  connectOrCreate?: Prisma.ListCreateOrConnectWithoutShareInput
+  connect?: Prisma.ListWhereUniqueInput
+}
+
+export type ListUpdateOneRequiredWithoutShareNestedInput = {
+  create?: Prisma.XOR<Prisma.ListCreateWithoutShareInput, Prisma.ListUncheckedCreateWithoutShareInput>
+  connectOrCreate?: Prisma.ListCreateOrConnectWithoutShareInput
+  upsert?: Prisma.ListUpsertWithoutShareInput
+  connect?: Prisma.ListWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ListUpdateToOneWithWhereWithoutShareInput, Prisma.ListUpdateWithoutShareInput>, Prisma.ListUncheckedUpdateWithoutShareInput>
+}
+
 export type ListCreateWithoutUserInput = {
   id?: string
   name: string
@@ -443,6 +464,7 @@ export type ListCreateWithoutUserInput = {
   updatedAt?: Date | string
   words?: Prisma.WordCreateNestedManyWithoutListInput
   translationLists?: Prisma.TranslationListsCreateNestedManyWithoutListInput
+  share?: Prisma.ListShareCreateNestedOneWithoutListInput
 }
 
 export type ListUncheckedCreateWithoutUserInput = {
@@ -453,6 +475,7 @@ export type ListUncheckedCreateWithoutUserInput = {
   updatedAt?: Date | string
   words?: Prisma.WordUncheckedCreateNestedManyWithoutListInput
   translationLists?: Prisma.TranslationListsUncheckedCreateNestedManyWithoutListInput
+  share?: Prisma.ListShareUncheckedCreateNestedOneWithoutListInput
 }
 
 export type ListCreateOrConnectWithoutUserInput = {
@@ -501,6 +524,7 @@ export type ListCreateWithoutWordsInput = {
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutListsInput
   translationLists?: Prisma.TranslationListsCreateNestedManyWithoutListInput
+  share?: Prisma.ListShareCreateNestedOneWithoutListInput
 }
 
 export type ListUncheckedCreateWithoutWordsInput = {
@@ -511,6 +535,7 @@ export type ListUncheckedCreateWithoutWordsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   translationLists?: Prisma.TranslationListsUncheckedCreateNestedManyWithoutListInput
+  share?: Prisma.ListShareUncheckedCreateNestedOneWithoutListInput
 }
 
 export type ListCreateOrConnectWithoutWordsInput = {
@@ -537,6 +562,7 @@ export type ListUpdateWithoutWordsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutListsNestedInput
   translationLists?: Prisma.TranslationListsUpdateManyWithoutListNestedInput
+  share?: Prisma.ListShareUpdateOneWithoutListNestedInput
 }
 
 export type ListUncheckedUpdateWithoutWordsInput = {
@@ -547,6 +573,7 @@ export type ListUncheckedUpdateWithoutWordsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   translationLists?: Prisma.TranslationListsUncheckedUpdateManyWithoutListNestedInput
+  share?: Prisma.ListShareUncheckedUpdateOneWithoutListNestedInput
 }
 
 export type ListCreateWithoutTranslationListsInput = {
@@ -557,6 +584,7 @@ export type ListCreateWithoutTranslationListsInput = {
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutListsInput
   words?: Prisma.WordCreateNestedManyWithoutListInput
+  share?: Prisma.ListShareCreateNestedOneWithoutListInput
 }
 
 export type ListUncheckedCreateWithoutTranslationListsInput = {
@@ -567,6 +595,7 @@ export type ListUncheckedCreateWithoutTranslationListsInput = {
   createdAt?: Date | string
   updatedAt?: Date | string
   words?: Prisma.WordUncheckedCreateNestedManyWithoutListInput
+  share?: Prisma.ListShareUncheckedCreateNestedOneWithoutListInput
 }
 
 export type ListCreateOrConnectWithoutTranslationListsInput = {
@@ -593,6 +622,7 @@ export type ListUpdateWithoutTranslationListsInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutListsNestedInput
   words?: Prisma.WordUpdateManyWithoutListNestedInput
+  share?: Prisma.ListShareUpdateOneWithoutListNestedInput
 }
 
 export type ListUncheckedUpdateWithoutTranslationListsInput = {
@@ -603,6 +633,67 @@ export type ListUncheckedUpdateWithoutTranslationListsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   words?: Prisma.WordUncheckedUpdateManyWithoutListNestedInput
+  share?: Prisma.ListShareUncheckedUpdateOneWithoutListNestedInput
+}
+
+export type ListCreateWithoutShareInput = {
+  id?: string
+  name: string
+  language: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutListsInput
+  words?: Prisma.WordCreateNestedManyWithoutListInput
+  translationLists?: Prisma.TranslationListsCreateNestedManyWithoutListInput
+}
+
+export type ListUncheckedCreateWithoutShareInput = {
+  id?: string
+  name: string
+  language: string
+  userId: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  words?: Prisma.WordUncheckedCreateNestedManyWithoutListInput
+  translationLists?: Prisma.TranslationListsUncheckedCreateNestedManyWithoutListInput
+}
+
+export type ListCreateOrConnectWithoutShareInput = {
+  where: Prisma.ListWhereUniqueInput
+  create: Prisma.XOR<Prisma.ListCreateWithoutShareInput, Prisma.ListUncheckedCreateWithoutShareInput>
+}
+
+export type ListUpsertWithoutShareInput = {
+  update: Prisma.XOR<Prisma.ListUpdateWithoutShareInput, Prisma.ListUncheckedUpdateWithoutShareInput>
+  create: Prisma.XOR<Prisma.ListCreateWithoutShareInput, Prisma.ListUncheckedCreateWithoutShareInput>
+  where?: Prisma.ListWhereInput
+}
+
+export type ListUpdateToOneWithWhereWithoutShareInput = {
+  where?: Prisma.ListWhereInput
+  data: Prisma.XOR<Prisma.ListUpdateWithoutShareInput, Prisma.ListUncheckedUpdateWithoutShareInput>
+}
+
+export type ListUpdateWithoutShareInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  language?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutListsNestedInput
+  words?: Prisma.WordUpdateManyWithoutListNestedInput
+  translationLists?: Prisma.TranslationListsUpdateManyWithoutListNestedInput
+}
+
+export type ListUncheckedUpdateWithoutShareInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  language?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  words?: Prisma.WordUncheckedUpdateManyWithoutListNestedInput
+  translationLists?: Prisma.TranslationListsUncheckedUpdateManyWithoutListNestedInput
 }
 
 export type ListCreateManyUserInput = {
@@ -621,6 +712,7 @@ export type ListUpdateWithoutUserInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   words?: Prisma.WordUpdateManyWithoutListNestedInput
   translationLists?: Prisma.TranslationListsUpdateManyWithoutListNestedInput
+  share?: Prisma.ListShareUpdateOneWithoutListNestedInput
 }
 
 export type ListUncheckedUpdateWithoutUserInput = {
@@ -631,6 +723,7 @@ export type ListUncheckedUpdateWithoutUserInput = {
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   words?: Prisma.WordUncheckedUpdateManyWithoutListNestedInput
   translationLists?: Prisma.TranslationListsUncheckedUpdateManyWithoutListNestedInput
+  share?: Prisma.ListShareUncheckedUpdateOneWithoutListNestedInput
 }
 
 export type ListUncheckedUpdateManyWithoutUserInput = {
@@ -691,6 +784,7 @@ export type ListSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   words?: boolean | Prisma.List$wordsArgs<ExtArgs>
   translationLists?: boolean | Prisma.List$translationListsArgs<ExtArgs>
+  share?: boolean | Prisma.List$shareArgs<ExtArgs>
   _count?: boolean | Prisma.ListCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["list"]>
 
@@ -728,6 +822,7 @@ export type ListInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   words?: boolean | Prisma.List$wordsArgs<ExtArgs>
   translationLists?: boolean | Prisma.List$translationListsArgs<ExtArgs>
+  share?: boolean | Prisma.List$shareArgs<ExtArgs>
   _count?: boolean | Prisma.ListCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ListIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -743,6 +838,7 @@ export type $ListPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     user: Prisma.$UserPayload<ExtArgs>
     words: Prisma.$WordPayload<ExtArgs>[]
     translationLists: Prisma.$TranslationListsPayload<ExtArgs>[]
+    share: Prisma.$ListSharePayload<ExtArgs> | null
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1148,6 +1244,7 @@ export interface Prisma__ListClient<T, Null = never, ExtArgs extends runtime.Typ
   user<T extends Prisma.UserDefaultArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.UserDefaultArgs<ExtArgs>>): Prisma.Prisma__UserClient<runtime.Types.Result.GetResult<Prisma.$UserPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
   words<T extends Prisma.List$wordsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.List$wordsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WordPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   translationLists<T extends Prisma.List$translationListsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.List$translationListsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TranslationListsPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  share<T extends Prisma.List$shareArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.List$shareArgs<ExtArgs>>): Prisma.Prisma__ListShareClient<runtime.Types.Result.GetResult<Prisma.$ListSharePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1629,6 +1726,25 @@ export type List$translationListsArgs<ExtArgs extends runtime.Types.Extensions.I
   take?: number
   skip?: number
   distinct?: Prisma.TranslationListsScalarFieldEnum | Prisma.TranslationListsScalarFieldEnum[]
+}
+
+/**
+ * List.share
+ */
+export type List$shareArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ListShare
+   */
+  select?: Prisma.ListShareSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ListShare
+   */
+  omit?: Prisma.ListShareOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ListShareInclude<ExtArgs> | null
+  where?: Prisma.ListShareWhereInput
 }
 
 /**

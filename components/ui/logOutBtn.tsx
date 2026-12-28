@@ -1,5 +1,6 @@
 'use client'
 
+import { LogOut } from "lucide-react"
 import { useState } from 'react'
 import { useRouter } from "next/navigation"
 import { toast } from 'sonner'
@@ -32,7 +33,8 @@ export const LogOutBtn = ()=>{
     }
 
     return (
-        <Button onClick={signOut} disabled={isSigningOut}>
+        <Button variant="ghost" className="justify-start gap-3" onClick={signOut} disabled={isSigningOut}>
+            <LogOut />
             {isSigningOut ? 'Déconnexion...' : 'Se déconnecter'}
         </Button>
     )

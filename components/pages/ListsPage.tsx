@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Notebook } from "@/components/ui/notebook"
 import { Label } from '@/components/ui/label'
 
 export type ListSummary = {
@@ -329,7 +330,7 @@ export default function ListsPage({ initialLists }: ListsPageProps) {
   }
 
   return (
-    <section className="min-h-screen w-full min-w-0 px-4 py-6 sm:p-6">
+    <section className="mx-auto w-full min-w-0 max-w-6xl px-4 pt-6 pb-12 sm:px-6 lg:px-8">
       <div className="w-full min-w-0">
         <div className="mb-8 flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:justify-between">
           <h1 className="text-2xl font-bold sm:text-3xl">
@@ -376,157 +377,22 @@ export default function ListsPage({ initialLists }: ListsPageProps) {
         )}
 
         {!loading && !error && lists.length > 0 && (
-          <>
-            <div className="grid w-full min-w-0 gap-4 md:hidden">
-              {lists.map((list) => (
-                <article
-                  key={list.id}
-                  className="w-full min-w-0 max-w-full overflow-hidden rounded-xl border bg-card p-4 shadow-sm sm:p-5"
-                >
-                  <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-                    <div className="min-w-0 flex-1 basis-36">
-                      <h2 className="break-words text-lg font-semibold">
-                        {list.name}
-                      </h2>
-                      <p className="mt-1 break-words text-sm text-muted-foreground">
-                        Langue principale : {list.language}
-                      </p>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-muted px-2.5 py-1 text-xs font-medium">
-                      {list.wordCount} {list.wordCount > 1 ? 'mots' : 'mot'}
-                    </span>
-                  </div>
-
-                  <div className="mt-5">
-                    <p className="mb-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                      Langues de traduction
-                    </p>
-                    <div className="flex min-w-0 flex-wrap gap-2">
-                      {list.translations.map((translation, index) => (
-                        <span
-                          key={`${translation}-${index}`}
-                          className="max-w-full break-all bg-secondary py-1 text-xs border p-1"
-                        >
-                          {translation}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div className="mt-5 grid min-w-0 grid-cols-[auto_minmax(0,1fr)] items-center gap-3 border-t pt-4">
-                    <div className="flex shrink-0 items-center gap-1">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => openEditDialog(list)}
-                        aria-label={`Modifier ${list.name}`}
-                      >
-                        <Pencil className="size-4" />
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={() => setListToDelete(list)}
-                        disabled={deletingId === list.id}
-                        aria-label={`Supprimer ${list.name}`}
-                      >
-                        <Trash2 className="size-4 text-destructive" />
-                      </Button>
-                    </div>
-
-                    <Button asChild className="w-full min-w-0">
-                      <Link href={`/account/lists/${list.id}`}>
-                        Ouvrir
-                        <ArrowRight className="size-4" />
-                      </Link>
-                    </Button>
-                  </div>
-                </article>
-              ))}
-            </div>
-
-            <div className="hidden overflow-hidden rounded-xl border bg-card md:block">
-              <table className="w-full table-fixed text-left text-sm">
-                <thead className="border-b bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
-                  <tr>
-                    <th scope="col" className="w-1/5 px-5 py-3 font-medium">
-                      Nom
-                    </th>
-                    <th scope="col" className="w-1/5 px-5 py-3 font-medium">
-                      Langue principale
-                    </th>
-                    <th scope="col" className="w-[30%] px-5 py-3 font-medium">
-                      Traductions
-                    </th>
-                    <th scope="col" className="w-[10%] px-5 py-3 text-center font-medium">
-                      Mots
-                    </th>
-                    <th scope="col" className="w-1/5 px-5 py-3 text-right font-medium">
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                {lists.map((list) => (
-                  <tr key={list.id} className="transition-colors hover:bg-muted/30">
-                    <th scope="row" className="truncate px-5 py-4 font-semibold">
-                      {list.name}
-                    </th>
-                    <td className="truncate px-5 py-4">{list.language}</td>
-                    <td className="px-5 py-4">
-                      <div className="flex flex-wrap gap-2">
-                        {list.translations.map((translation, index) => (
-                          <span
-                            key={`${translation}-${index}`}
-                            className="rounded-full bg-secondary px-2.5 py-1 text-xs"
-                          >
-                            {translation}
-                          </span>
-                        ))}
-                      </div>
-                    </td>
-                    <td className="px-5 py-4 text-center tabular-nums">
-                      {list.wordCount}
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => openEditDialog(list)}
-                          aria-label={`Modifier ${list.name}`}
-                        >
-                          <Pencil className="size-4" />
-                        </Button>
-
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon-sm"
-                          onClick={() => setListToDelete(list)}
-                          disabled={deletingId === list.id}
-                          aria-label={`Supprimer ${list.name}`}
-                        >
-                          <Trash2 className="size-4 text-destructive" />
-                        </Button>
-
-                        <Button asChild size="sm" className="ml-2">
-                          <Link href={`/account/lists/${list.id}`}>
-                            Ouvrir
-                            <ArrowRight className="size-4" />
-                          </Link>
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-                </tbody>
-              </table>
-            </div>
-          </>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {lists.map(list => (
+              <Notebook key={list.id} title={list.name} language={list.language} translations={list.translations}
+                count={list.wordCount} href={`/account/lists/${list.id}`}>
+                <div className="mx-4 flex items-center gap-1 border-t border-current/25 py-3">
+                  <Button variant="ghost" size="icon" onClick={()=>openEditDialog(list)} aria-label={`Modifier ${list.name}`}><Pencil /></Button>
+                  <Button variant="ghost" size="icon" onClick={()=>setListToDelete(list)} disabled={deletingId===list.id} aria-label={`Supprimer ${list.name}`}><Trash2 /></Button>
+                  <Button asChild size="sm" className="ml-auto">
+                    <Link href={list.wordCount ? `/account/test?list=personal:${encodeURIComponent(list.id)}` : `/account/lists/${list.id}`}>
+                      {list.wordCount ? "Jouer" : "Ouvrir"} <ArrowRight />
+                    </Link>
+                  </Button>
+                </div>
+              </Notebook>
+            ))}
+          </div>
         )}
       </div>
 

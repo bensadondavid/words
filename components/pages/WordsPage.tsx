@@ -79,11 +79,11 @@ export default function WordsPage({ initialPage }: WordsPageProps) {
   }, [loadMore, nextCursor])
 
   return (
-    <section className="min-h-screen w-full min-w-0 px-4 py-6 sm:p-6">
+    <section className="mx-auto w-full min-w-0 max-w-6xl px-4 pt-6 pb-12 sm:px-6 lg:px-8">
       <div className="w-full min-w-0">
-        <header className="mb-8 flex items-end justify-between gap-4 border-b pb-6">
+        <header className="mb-8 flex items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold sm:text-3xl">Tous mes mots</h1>
+            <h1 className="text-2xl font-bold sm:text-3xl">Mes mots</h1>
             <p className="mt-2 text-sm text-muted-foreground">
               {words.length} {words.length > 1 ? 'mots affichés' : 'mot affiché'}
             </p>
@@ -101,79 +101,9 @@ export default function WordsPage({ initialPage }: WordsPageProps) {
             </Button>
           </div>
         ) : (
-          <>
-            <div className="grid w-full min-w-0 gap-4 md:hidden">
-              {words.map((word) => (
-                <WordCard key={word.id} word={word} />
-              ))}
-            </div>
-
-            <div className="hidden overflow-hidden rounded-xl border bg-card md:block">
-              <table className="w-full table-fixed text-left text-sm">
-                <thead className="border-b bg-muted/50 text-xs uppercase tracking-wide text-muted-foreground">
-                  <tr>
-                    <th scope="col" className="w-1/5 px-5 py-3 font-medium">
-                      Mot
-                    </th>
-                    <th scope="col" className="w-2/5 px-5 py-3 font-medium">
-                      Traductions
-                    </th>
-                    <th scope="col" className="w-1/5 px-5 py-3 font-medium">
-                      Liste
-                    </th>
-                    <th scope="col" className="w-1/5 px-5 py-3 text-right font-medium">
-                      Accès
-                    </th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {words.map((word) => (
-                    <tr
-                      key={word.id}
-                      className="capitalize transition-colors hover:bg-muted/30"
-                    >
-                      <th
-                        scope="row"
-                        className="px-5 py-4 font-semibold text-primary"
-                      >
-                        <div className="flex min-w-0 items-center gap-1">
-                          <span className="min-w-0 break-words">{word.text}</span>
-                          <SpeakButton text={word.text} language={word.language} />
-                        </div>
-                      </th>
-                      <td className="px-5 py-4">
-                        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                          {word.translations.map((translation) => (
-                            <p key={translation.id} className="flex min-w-0 items-center gap-1">
-                              <span className="min-w-0 break-words">
-                                <span className="text-muted-foreground">
-                                  {translation.language} :{' '}
-                                </span>
-                                {translation.text}
-                              </span>
-                              <SpeakButton
-                                text={translation.text}
-                                language={translation.language}
-                              />
-                            </p>
-                          ))}
-                        </div>
-                      </td>
-                      <td className="truncate px-5 py-4">{word.list.name}</td>
-                      <td className="px-5 py-4 text-right">
-                        <Button asChild variant="ghost" size="sm">
-                          <Link href={`/account/lists/${word.list.id}`}>
-                            Ouvrir
-                            <ArrowRight className="size-4" />
-                          </Link>
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </>
+          <div className="divide-y divide-foreground/20 border-y border-foreground">
+            {words.map((word) => <WordRow key={word.id} word={word} />)}
+          </div>
         )}
 
         <div
@@ -206,47 +136,30 @@ export default function WordsPage({ initialPage }: WordsPageProps) {
   )
 }
 
-function WordCard({ word }: { word: WordFeedItem }) {
+function WordRow({ word }: { word: WordFeedItem }) {
   return (
-    <article className="w-full min-w-0 overflow-hidden rounded-xl border bg-card p-4 shadow-sm capitalize">
+    <article className="grid items-center gap-3 py-5 transition-colors hover:bg-secondary/15 sm:grid-cols-[1fr_1.4fr_0.8fr] sm:gap-6 sm:px-3">
       <div className="min-w-0">
-        <div className="flex min-w-0 items-center gap-1">
-          <h2 className="min-w-0 break-words text-lg font-semibold text-primary">
-            {word.text}
-          </h2>
-          <SpeakButton text={word.text} language={word.language} />
+        <span className="text-xs font-medium text-muted-foreground capitalize">{word.language}</span>
+        <div className="flex items-center gap-2">
+          <h2 dir="auto" className="font-serif text-3xl wrap-anywhere">{word.text}</h2>
+          <SpeakButton text={word.text} language={word.language}/>
         </div>
-        <p className="mt-1 break-words text-xs text-muted-foreground">
-          {word.language} · {word.list.name}
-        </p>
       </div>
-
-      <dl className="mt-4 space-y-2 border-t pt-4">
-        {word.translations.map((translation) => (
-          <div
-            key={translation.id}
-            className="grid min-w-0 grid-cols-[auto_minmax(0,1fr)] gap-2 text-sm"
-          >
-            <dt className="text-muted-foreground">{translation.language}</dt>
-            <dd className="flex min-w-0 items-center justify-end gap-1 text-right font-medium">
-              <span className="min-w-0 break-words">{translation.text}</span>
-              <SpeakButton
-                text={translation.text}
-                language={translation.language}
-              />
+      <dl className="flex min-w-0 flex-wrap gap-x-6 gap-y-2">
+        {word.translations.map(t=>(
+          <div key={t.id} className="min-w-0">
+            <dt className="text-xs text-muted-foreground capitalize">{t.language}</dt>
+            <dd className="flex items-center gap-2 font-medium">
+              <bdi className="wrap-anywhere">{t.text}</bdi>
+              <SpeakButton text={t.text} language={t.language}/>
             </dd>
           </div>
         ))}
       </dl>
-
-      <div className="mt-4 flex justify-end border-t pt-3">
-        <Button asChild variant="ghost" size="sm">
-          <Link href={`/account/lists/${word.list.id}`}>
-            Ouvrir la liste
-            <ArrowRight className="size-4" />
-          </Link>
-        </Button>
-      </div>
+      <Link href={`/account/lists/${word.list.id}`} className="flex min-w-0 items-center gap-2 py-2 text-sm hover:underline sm:justify-end">
+        <span className="truncate">{word.list.name}</span><ArrowRight className="size-4 shrink-0"/>
+      </Link>
     </article>
   )
 }

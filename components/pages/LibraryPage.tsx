@@ -5,9 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import {
   BookOpen,
-  Check,
   Gamepad2,
-  Globe2,
   LoaderCircle,
   ShieldCheck,
   Trash2,
@@ -101,11 +99,8 @@ export default function LibraryPage({
   }
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 pb-12 pt-2 sm:px-6 lg:px-8">
+    <section className="mx-auto w-full max-w-6xl px-4 pb-12 pt-6 sm:px-6 lg:px-8">
       <header className="mb-8">
-        <div className="flex items-center gap-2 text-sm font-semibold text-primary">
-          <Globe2 className="size-4" /> Listes officielles
-        </div>
         <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
           Bibliothèque
         </h1>
@@ -116,9 +111,9 @@ export default function LibraryPage({
       </header>
 
       {isAdmin && (
-        <section className="mb-8 rounded-2xl border border-primary/20 bg-card p-5 shadow-sm sm:p-7">
+        <section className="mb-8 rounded-2xl border border-primary/20 bg-card p-5 sm:p-7">
           <div className="flex items-start gap-3">
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-secondary/60 text-primary">
               <ShieldCheck className="size-5" />
             </span>
             <div>
@@ -194,16 +189,21 @@ export default function LibraryPage({
           </p>
         </section>
       ) : (
-        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {officialLists.map((list) => (
+        <section className="divide-y divide-current/25 border-y border-foreground">
+          {officialLists.map((list, index) => (
             <article
               key={list.id}
-              className="flex min-w-0 flex-col rounded-2xl border bg-card p-5 shadow-sm"
+              className="grid items-center gap-5 py-6 sm:grid-cols-[90px_1fr_auto] sm:gap-7"
             >
-              <div className="flex items-start justify-between gap-3">
-                <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-semibold text-primary">
-                  <Check className="size-3.5" /> Officielle
-                </span>
+              <div aria-hidden="true" className="notebook grid h-16 w-14 place-items-center pl-1 font-serif text-2xl sm:h-28 sm:w-22 sm:text-4xl">
+                {String(index+1).padStart(2,'0')}
+              </div>
+              <div className="min-w-0">
+                <p className="text-sm font-medium capitalize">{list.language} → {list.translationLanguages.join(', ')}</p>
+                <h2 className="mt-1 font-serif text-4xl wrap-anywhere">{list.name}</h2>
+                <p className="mt-2 text-sm text-muted-foreground wrap-anywhere">{list.wordCount} mot{list.wordCount > 1 ? 's' : ''}{list.description && ' · '+list.description}</p>
+              </div>
+              <div className="flex items-center gap-3">
                 {isAdmin && (
                   <Button
                     variant="ghost"
@@ -219,18 +219,6 @@ export default function LibraryPage({
                     )}
                   </Button>
                 )}
-              </div>
-              <h2 className="mt-4 break-words text-xl font-bold">{list.name}</h2>
-              <p className="mt-1 text-sm font-medium text-primary">
-                {list.language} → {list.translationLanguages.join(', ')}
-              </p>
-              <p className="mt-3 flex-1 break-words text-sm text-muted-foreground">
-                {list.description || 'Une liste prête à utiliser dans le jeu.'}
-              </p>
-              <div className="mt-5 flex items-center justify-between gap-3 border-t pt-4">
-                <span className="text-sm font-semibold">
-                  {list.wordCount} mot{list.wordCount > 1 ? 's' : ''}
-                </span>
                 <Button asChild>
                   <Link
                     href={`/account/test?list=${encodeURIComponent(`official:${list.id}`)}`}
@@ -243,6 +231,6 @@ export default function LibraryPage({
           ))}
         </section>
       )}
-    </main>
+    </section>
   )
 }

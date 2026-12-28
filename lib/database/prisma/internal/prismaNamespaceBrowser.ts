@@ -63,7 +63,9 @@ export const ModelName = {
   OfficialList: 'OfficialList',
   OfficialWord: 'OfficialWord',
   OfficialTranslationWord: 'OfficialTranslationWord',
-  OfficialTranslationList: 'OfficialTranslationList'
+  OfficialTranslationList: 'OfficialTranslationList',
+  ListShare: 'ListShare',
+  Review: 'Review'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -257,6 +259,28 @@ export const OfficialTranslationListScalarFieldEnum = {
 } as const
 
 export type OfficialTranslationListScalarFieldEnum = (typeof OfficialTranslationListScalarFieldEnum)[keyof typeof OfficialTranslationListScalarFieldEnum]
+
+
+export const ListShareScalarFieldEnum = {
+  listId: 'listId',
+  digest: 'digest',
+  createdAt: 'createdAt'
+} as const
+
+export type ListShareScalarFieldEnum = (typeof ListShareScalarFieldEnum)[keyof typeof ListShareScalarFieldEnum]
+
+
+export const ReviewScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  translationId: 'translationId',
+  officialTranslationId: 'officialTranslationId',
+  intervalDays: 'intervalDays',
+  dueAt: 'dueAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type ReviewScalarFieldEnum = (typeof ReviewScalarFieldEnum)[keyof typeof ReviewScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -17,6 +17,7 @@ export async function getOwnedListWordsPage(
         orderBy: { createdAt: 'asc' },
         select: { language: true },
       },
+      share: { select: { listId: true } },
       _count: { select: { words: true } },
       words: {
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
@@ -45,6 +46,7 @@ export async function getOwnedListWordsPage(
   return {
     list: {
       id: list.id,
+      shared: Boolean(list.share),
       name: list.name,
       language: list.language,
       translationLanguages: list.translationLists.map(({ language }) => language),

@@ -174,7 +174,7 @@ export default function ParametersPage() {
   }
 
   return (
-    <section className="min-h-screen w-full min-w-0 px-4 py-6 sm:p-6">
+    <section className="mx-auto w-full min-w-0 max-w-6xl px-4 pt-6 pb-12 sm:px-6 lg:px-8">
       <div className="mx-auto w-full max-w-5xl">
         <header className="mb-8 border-b pb-6">
           <h1 className="text-2xl font-bold sm:text-3xl">Paramètres</h1>
@@ -184,12 +184,12 @@ export default function ParametersPage() {
         </header>
 
         <div className="space-y-6">
-          <section className="overflow-hidden rounded-xl border bg-card">
-            <div className="border-b px-5 py-4 sm:px-6">
+          <section className="grid min-w-0 border-b pb-6 lg:grid-cols-[1fr_2fr]">
+            <div className="py-4">
               <div className="flex items-center gap-3">
                 <UserRound className="size-5 text-primary" />
                 <div>
-                  <h2 className="font-semibold">Profil</h2>
+                  <h2 className="font-serif text-3xl">Profil</h2>
                   <p className="text-sm text-muted-foreground">
                     Informations liées à votre compte.
                   </p>
@@ -217,7 +217,7 @@ export default function ParametersPage() {
 
               <div className="flex shrink-0 flex-wrap items-center gap-2">
                 {user?.emailVerified ? (
-                  <span className="flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary">
+                  <span className="flex w-fit items-center gap-1.5 rounded-full bg-secondary/60 px-3 py-1.5 text-xs font-medium text-primary">
                     <ShieldCheck className="size-4" />
                     Email vérifié
                   </span>
@@ -236,12 +236,12 @@ export default function ParametersPage() {
             </div>
           </section>
 
-          <section className="overflow-hidden rounded-xl border bg-card">
-            <div className="flex flex-col gap-4 border-b px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <section className="grid min-w-0 border-b pb-6 lg:grid-cols-[1fr_2fr]">
+            <div className="flex flex-col items-start gap-4 py-4">
               <div className="flex items-start gap-3">
                 <KeyRound className="mt-0.5 size-5 shrink-0 text-primary" />
                 <div>
-                  <h2 className="font-semibold">Clés d’accès</h2>
+                  <h2 className="font-serif text-3xl">Clés d’accès</h2>
                   <p className="text-sm text-muted-foreground">
                     Connectez-vous avec votre appareil sans saisir de mot de passe.
                   </p>
@@ -252,7 +252,7 @@ export default function ParametersPage() {
                 type="button"
                 onClick={addPasskey}
                 disabled={addingPasskey || session.isPending}
-                className="self-start sm:self-auto"
+                className="self-start"
               >
                 <KeyRound className="size-4" />
                 {addingPasskey ? 'Ajout...' : 'Ajouter une clé'}
@@ -318,7 +318,7 @@ export default function ParametersPage() {
               <div className="flex items-start gap-3">
                 <LogOut className="mt-0.5 size-5 shrink-0 text-muted-foreground" />
                 <div>
-                  <h2 className="font-semibold">Session</h2>
+                  <h2 className="font-serif text-3xl">Session</h2>
                   <p className="text-sm text-muted-foreground">
                     Fermez votre session sur cet appareil.
                   </p>
@@ -329,7 +329,7 @@ export default function ParametersPage() {
                 variant="outline"
                 onClick={logOut}
                 disabled={loggingOut}
-                className="self-start sm:self-auto"
+                className="self-start"
               >
                 <LogOut className="size-4" />
                 {loggingOut ? 'Déconnexion...' : 'Se déconnecter'}

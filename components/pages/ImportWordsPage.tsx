@@ -10,7 +10,7 @@ import {
   Download,
   FileSpreadsheet,
   LoaderCircle,
-  Sparkles,
+  Lightbulb,
   Trash2,
   Upload,
   X,
@@ -374,7 +374,7 @@ export default function ImportWordsPage({
 
   if (!lists.length) {
     return (
-      <main className="mx-auto w-full max-w-5xl px-4 pb-12 pt-2 sm:px-6 lg:px-8">
+      <section className="mx-auto w-full max-w-5xl px-4 pb-12 pt-6 sm:px-6 lg:px-8">
         <PageHeader />
         <section className="rounded-2xl border border-dashed bg-card px-5 py-16 text-center">
           <FileSpreadsheet className="mx-auto size-10 text-primary" />
@@ -384,26 +384,26 @@ export default function ImportWordsPage({
           </p>
           <Button asChild className="mt-6"><Link href="/account/lists">Créer une liste</Link></Button>
         </section>
-      </main>
+      </section>
     )
   }
 
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 pb-12 pt-2 sm:px-6 lg:px-8">
+    <section className="mx-auto w-full max-w-6xl px-4 pb-12 pt-6 sm:px-6 lg:px-8">
       <PageHeader />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-6">
-          <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
+          <section className="border-t border-foreground pt-5">
             <div className="flex items-start gap-3">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">1</span>
+              <span className="shrink-0 font-serif text-4xl italic">1</span>
               <div className="min-w-0 flex-1">
-                <h2 className="font-bold">Choisissez la liste</h2>
+                <h2 className="font-serif text-3xl">Choisissez la liste</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Les colonnes du CSV dépendront des langues de cette liste.
                 </p>
                 <select
-                  value={selectedListId}
+                  aria-label="Liste de destination" value={selectedListId}
                   onChange={(event) => {
                     setSelectedListId(event.target.value)
                     setImportResult(null)
@@ -418,11 +418,11 @@ export default function ImportWordsPage({
             </div>
           </section>
 
-          <section className="rounded-2xl border bg-card p-5 shadow-sm sm:p-7">
+          <section className="border-t border-foreground pt-5">
             <div className="flex items-start gap-3">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">2</span>
+              <span className="shrink-0 font-serif text-4xl italic">2</span>
               <div className="min-w-0 flex-1">
-                <h2 className="font-bold">Ajoutez le fichier CSV</h2>
+                <h2 className="font-serif text-3xl">Ajoutez le fichier CSV</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Maximum {MAX_ROWS} lignes et 2 Mo.
                 </p>
@@ -449,10 +449,10 @@ export default function ImportWordsPage({
                 loadFile(event.dataTransfer.files[0])
               }}
               className={`mt-6 flex w-full flex-col items-center rounded-2xl border-2 border-dashed px-5 py-10 text-center transition-colors ${
-                dragging ? 'border-primary bg-primary/10' : 'bg-background hover:border-primary hover:bg-primary/5'
+                dragging ? 'border-primary bg-secondary/60' : 'border-[#8674b8] bg-secondary/35 hover:border-primary hover:bg-secondary/60'
               }`}
             >
-              <span className="flex size-12 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <span className="flex size-12 items-center justify-center rounded-xl bg-secondary/60 text-primary">
                 <Upload className="size-6" />
               </span>
               <span className="mt-4 font-bold">Déposez votre CSV ici</span>
@@ -474,7 +474,7 @@ export default function ImportWordsPage({
           </section>
 
           {!!validation.rows.length && (
-            <section className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+            <section className="overflow-hidden rounded-2xl border bg-card">
               <div className="flex flex-col gap-3 border-b p-5 sm:flex-row sm:items-center sm:justify-between sm:px-7">
                 <div>
                   <h2 className="font-bold">Aperçu de l’import</h2>
@@ -575,12 +575,12 @@ export default function ImportWordsPage({
           )}
         </div>
 
-        <aside className="h-fit rounded-2xl border bg-card p-5 sm:p-6 lg:sticky lg:top-6">
+        <aside className="h-fit min-w-0 border-l-4 border-[#9e602f] bg-[#fff0c7] p-5 sm:p-6 lg:sticky lg:top-24">
           <h2 className="font-bold">Format attendu</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             La première ligne contient les noms des colonnes. Chaque ligne suivante correspond à un mot.
           </p>
-          <div className="mt-4 overflow-x-auto rounded-lg bg-secondary p-3 font-mono text-xs">
+          <div className="mt-4 overflow-x-auto rounded-lg bg-card p-3 font-mono text-xs">
             {[
               'mot',
               'note mot',
@@ -615,7 +615,7 @@ export default function ImportWordsPage({
 
           <div className="mt-6 border-t pt-6">
             <div className="flex items-center gap-2">
-              <Sparkles className="size-4 text-primary" />
+              <Lightbulb className="size-4 text-primary" />
               <h2 className="font-bold">Prompt pour une IA</h2>
             </div>
             <p className="mt-2 text-sm text-muted-foreground">
@@ -635,7 +635,7 @@ export default function ImportWordsPage({
           </div>
         </aside>
       </div>
-    </main>
+    </section>
   )
 }
 
