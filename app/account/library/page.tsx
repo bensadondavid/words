@@ -1,10 +1,8 @@
+import { publishedCatalog } from '@/lib/study/catalog'
 import { redirect } from 'next/navigation'
 
 import LibraryPage from '@/components/pages/LibraryPage'
-import type {
-  OfficialListSummary,
-  SourceListSummary,
-} from '@/components/pages/LibraryPage'
+import type { OfficialListSummary, SourceListSummary } from '@/components/pages/LibraryPage'
 import { getCurrentSession } from '@/lib/auth/get-current-session'
 import { prisma } from '@/lib/database/prisma'
 import { withQueryProfile } from '@/lib/database/query-profiler'
@@ -18,21 +16,7 @@ async function renderPage() {
   if (!session) redirect('/login')
 
   const [officialLists, user] = await Promise.all([
-    prisma.officialList.findMany({
-      where: { published: true },
-      orderBy: { updatedAt: 'desc' },
-      select: {
-        id: true,
-        name: true,
-        description: true,
-        language: true,
-        translationLanguages: {
-          orderBy: { createdAt: 'asc' },
-          select: { language: true },
-        },
-        _count: { select: { words: true } },
-      },
-    }),
+    publishedCatalog(),
     prisma.user.findUnique({
       where: { id: session.user.id },
       select: { role: true },
@@ -57,18 +41,14 @@ async function renderPage() {
       })
     : []
 
-  const initialOfficialLists: OfficialListSummary[] = officialLists.map(
-    (list) => ({
-      id: list.id,
-      name: list.name,
-      description: list.description,
-      language: list.language,
-      translationLanguages: list.translationLanguages.map(
-        ({ language }) => language
-      ),
-      wordCount: list._count.words,
-    })
-  )
+  const initialOfficialLists: OfficialListSummary[] = officialLists.map((list) => ({
+    id: list.id,
+    name: list.name,
+    description: list.description,
+    language: list.language,
+    translationLanguages: list.translationLanguages.map(({ language }) => language),
+    wordCount: list._count.words,
+  }))
   const initialSourceLists: SourceListSummary[] = sourceLists.map((list) => ({
     id: list.id,
     name: list.name,

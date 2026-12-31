@@ -154,7 +154,7 @@ async function runImportWords(input: unknown) {
       return { error: 'Une seule traduction par langue est autorisée.' }
     }
 
-    console.error('Unable to import words', error)
+    console.error('Unable to import words', error instanceof Error ? error.name : 'UnknownError')
     return { error: 'Impossible d’importer les mots.' }
   }
 }

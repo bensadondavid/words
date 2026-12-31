@@ -1,10 +1,10 @@
 'use server'
 
-import { headers } from 'next/headers'
-import { revalidatePath } from 'next/cache'
+import { updateTag, revalidatePath } from 'next/cache'
 import { z } from 'zod'
 
-import { auth } from '@/lib/auth/auth'
+import { getAdminUserId } from '@/lib/auth/admin'
+import { getCurrentSession } from '@/lib/auth/get-current-session'
 import { prisma } from '@/lib/database/prisma'
 import { withQueryProfile } from '@/lib/database/query-profiler'
 
@@ -13,26 +13,8 @@ const publishSchema = z.object({
   description: z.string().trim().max(500).optional(),
 })
 
-const deleteSchema = z.object({
-  officialListId: z.string().min(1),
-})
-
-async function getAdminUserId() {
-  const session = await auth.api.getSession({ headers: await headers() })
-  if (!session) return null
-
-  const admin = await prisma.user.findFirst({
-    where: { id: session.user.id, role: 'ADMIN' },
-    select: { id: true },
-  })
-
-  return admin?.id ?? null
-}
-
 export async function publishOfficialList(input: unknown) {
-  return withQueryProfile('action:publishOfficialList', () =>
-    runPublishOfficialList(input)
-  )
+  return withQueryProfile('action:publishOfficialList', () => runPublishOfficialList(input))
 }
 
 async function runPublishOfficialList(input: unknown) {
@@ -73,72 +55,78 @@ async function runPublishOfficialList(input: unknown) {
       return { error: 'La liste source ne possède aucune langue de traduction.' }
     }
 
-    const officialList = await prisma.officialList.create({
-      data: {
-        name: sourceList.name,
-        description: parsed.data.description || null,
-        language: sourceList.language,
-        published: true,
-        translationLanguages: {
-          create: sourceList.translationLists.map((translation) => ({
-            language: translation.language,
-            note: translation.note,
-          })),
-        },
-        words: {
-          create: sourceList.words.map((word) => ({
-            text: word.text,
-            language: word.language,
-            note: word.note,
-            translations: {
-              create: word.translationsWords.map((translation) => ({
-                text: translation.text,
+    const officialList = await prisma.$transaction(
+      async (tx) => {
+        const copy = await tx.officialList.create({
+          data: {
+            name: sourceList.name,
+            description: parsed.data.description || null,
+            language: sourceList.language,
+            published: true,
+            translationLanguages: {
+              create: sourceList.translationLists.map((translation) => ({
                 language: translation.language,
                 note: translation.note,
               })),
             },
-          })),
-        },
-      },
-      select: { id: true },
-    })
+            words: {
+              create: sourceList.words.map((word) => ({
+                text: word.text,
+                language: word.language,
+                note: word.note,
+                translations: {
+                  create: word.translationsWords.map((translation) => ({
+                    text: translation.text,
+                    language: translation.language,
+                    note: translation.note,
+                  })),
+                },
+              })),
+            },
+          },
+          select: { id: true },
+        })
 
+        await tx.adminEvent.create({
+          data: { userId: adminUserId, action: 'Publication', targetId: copy.id },
+        })
+        return copy
+      },
+      { timeout: 30000 }
+    )
+    updateTag('official-catalog')
+    revalidatePath('/account/admin')
     revalidatePath('/account/library')
     revalidatePath('/account/test')
 
     return { success: true, officialListId: officialList.id }
   } catch (error) {
-    console.error('Unable to publish official list', error)
+    console.error(
+      'Unable to publish official list',
+      error instanceof Error ? error.name : 'UnknownError'
+    )
     return { error: 'Impossible de publier cette liste.' }
   }
 }
 
-export async function deleteOfficialList(input: unknown) {
-  return withQueryProfile('action:deleteOfficialList', () =>
-    runDeleteOfficialList(input)
-  )
-}
-
-async function runDeleteOfficialList(input: unknown) {
-  const adminUserId = await getAdminUserId()
-  if (!adminUserId) return { error: 'Action réservée aux administrateurs.' }
-
-  const parsed = deleteSchema.safeParse(input)
-  if (!parsed.success) return { error: 'Identifiant invalide.' }
-
-  try {
-    const deleted = await prisma.officialList.deleteMany({
-      where: { id: parsed.data.officialListId },
-    })
-
-    if (!deleted.count) return { error: 'Liste officielle introuvable.' }
-
-    revalidatePath('/account/library')
-    revalidatePath('/account/test')
-
-    return { success: true }
-  } catch (error) {
-    console.error('Unable to delete official list', error)
-    return { error: 'Impossible de supprimer cette liste officielle.' }
-  }
+export async function reportList(input: unknown) {
+  const session = await getCurrentSession()
+  const parsed = z
+    .object({ id: z.string().min(1).max(128), reason: z.string().trim().min(1).max(500) })
+    .safeParse(input)
+  if (!session || !parsed.success) return { error: 'Signalement invalide.' }
+  const { id: listId, reason } = parsed.data
+  const userId = session.user.id
+  const list = await prisma.officialList.findFirst({
+    where: { id: listId, published: true },
+    select: { id: true },
+  })
+  if (!list) return { error: 'Liste indisponible.' }
+  await prisma.report.upsert({
+    where: { userId_listId: { userId, listId } },
+    create: { userId, listId, reason },
+    update: { reason, resolvedAt: null, createdAt: new Date() },
+  })
+  revalidatePath('/account/admin')
+  return {}
 }

@@ -1,3 +1,4 @@
+import { publishedCatalog } from "@/lib/study/catalog";
 import { redirect } from "next/navigation";
 
 import { dueCards } from "@/lib/study/reviews";
@@ -7,7 +8,7 @@ import { prisma } from "@/lib/database/prisma";
 import { withQueryProfile } from "@/lib/database/query-profiler";
 
 type GamePageProps = {
-  searchParams: Promise<{ list?: string | string[] }>;
+  searchParams: Promise<{ list?: string | string[]; due?: string }>;
 };
 
 export default async function Page({ searchParams }: GamePageProps) {
@@ -19,38 +20,43 @@ async function renderPage(searchParams: GamePageProps["searchParams"]) {
 
   if (!session) redirect("/login");
 
-  const [query, reviews, userLists, officialLists] = await Promise.all([
-    searchParams,
-    dueCards(session.user.id),
-    prisma.list.findMany({
-      where: { userId: session.user.id },
-      orderBy: { updatedAt: "desc" },
-      select: {
-        id: true,
-        name: true,
-        language: true,
-        translationLists: {
-          orderBy: { createdAt: "asc" },
-          select: { language: true },
+  const [query, reviews, userLists, officialLists, history] = await Promise.all(
+    [
+      searchParams,
+      dueCards(session.user.id),
+      prisma.list.findMany({
+        where: { userId: session.user.id },
+        orderBy: { updatedAt: "desc" },
+        select: {
+          id: true,
+          name: true,
+          language: true,
+          translationLists: {
+            orderBy: { createdAt: "asc" },
+            select: { language: true },
+          },
+          _count: { select: { words: true } },
         },
-        _count: { select: { words: true } },
-      },
-    }),
-    prisma.officialList.findMany({
-      where: { published: true },
-      orderBy: { updatedAt: "desc" },
-      select: {
-        id: true,
-        name: true,
-        language: true,
-        translationLanguages: {
-          orderBy: { createdAt: "asc" },
-          select: { language: true },
-        },
-        _count: { select: { words: true } },
-      },
-    }),
-  ]);
+      }),
+      publishedCatalog(),
+      // Avoid transferring potentially large checkpoint queues until resume is requested.
+      prisma.$queryRaw<
+        {
+          id: string;
+          mode: string;
+          attempted: number;
+          correct: number;
+          updatedAt: Date;
+          finishedAt: Date | null;
+          listId: string | null;
+          official: boolean;
+          canResume: boolean;
+        }[]
+      >`
+      SELECT id, mode, attempted, correct, "updatedAt", "finishedAt", "listId", official, checkpoint IS NOT NULL AS "canResume"
+      FROM "StudyRound" WHERE "userId"=${session.user.id} ORDER BY "updatedAt" DESC LIMIT 15`,
+    ],
+  );
 
   const lists: GameList[] = [
     ...officialLists.map((list) => ({
@@ -78,6 +84,25 @@ async function renderPage(searchParams: GamePageProps["searchParams"]) {
     typeof query.list === "string" ? query.list : undefined;
 
   return (
-    <GamePage reviews={reviews} lists={lists} initialListKey={initialListKey} />
+    <GamePage
+      autoDue={query.due === "1"}
+      history={history.map((r) => ({
+        id: r.id,
+        mode: r.mode,
+        attempted: r.attempted,
+        correct: r.correct,
+        date: r.updatedAt.toLocaleString("fr-FR", {
+          timeZone: "Asia/Jerusalem",
+        }),
+        canResume: r.canResume,
+        finished: !!r.finishedAt,
+        list: lists.find(
+          (l) => l.id === r.listId && (l.source === "official") === r.official,
+        )?.name,
+      }))}
+      reviews={reviews}
+      lists={lists}
+      initialListKey={initialListKey}
+    />
   );
 }

@@ -36,7 +36,7 @@ async function deleteList(request: Request) {
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Unable to delete list', error)
+    console.error('Unable to delete list', error instanceof Error ? error.name : 'UnknownError')
     return NextResponse.json(
       { error: 'Impossible de supprimer la liste.' },
       { status: 500 }

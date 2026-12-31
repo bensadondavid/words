@@ -14,13 +14,16 @@ import { rateCard } from "@/app/account/test/actions";
 
 export function Flashcards({
   cards,
+  progress,
   leave,
 }: {
   cards: ReviewCard[];
+  progress: (attempted: number, known: number) => void;
   leave: () => void;
 }) {
   const router = useRouter();
   const [index, setIndex] = useState(0);
+  const [known, setKnown] = useState(0);
   const [revealed, setRevealed] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -29,6 +32,7 @@ export function Flashcards({
   const card = cards[index];
 
   function finish() {
+    if (index > 0 && index < cards.length) progress(index, known);
     router.refresh();
     leave();
   }
@@ -50,6 +54,10 @@ export function Flashcards({
       setNext(Math.min(next ?? Infinity, result.dueAt));
       setLast(result.dueAt);
       setRevealed(false);
+      const count = known + Number(rating === "known");
+      setKnown(count);
+      if (index === 0 || (index + 1) % 5 === 0 || index + 1 === cards.length)
+        progress(index + 1, count);
       setIndex(index + 1);
     } catch {
       setError("Enregistrement impossible. Réessayez pour passer à la suite.");

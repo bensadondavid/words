@@ -1,10 +1,13 @@
 'use client'
 
-import { normalizeAnswer, type ReviewCard } from '@/lib/study/practice'
+import { answerPool, distractors, normalizeAnswer, type ReviewCard } from '@/lib/study/practice'
 import { Sprint } from './Sprint'
 import { Flashcards } from './Flashcards'
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { saveProgress, resumeRound } from '@/app/account/test/history'
+import { toast } from 'sonner'
+import { useRouter } from 'next/navigation'
+import { useMemo, useState, useRef } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
@@ -50,6 +53,7 @@ type Screen = 'setup' | 'playing' | 'results'
 type Question = ReviewCard & {
   id: string
   options: string[]
+  reverse: boolean
 }
 
 type AnswerResult = {
@@ -77,8 +81,8 @@ function unique(values: string[]) {
 
 // Both game endpoints return translations filtered to the requested language.
 function supportsQuiz(words: GameWord[], direction: GameDirection) {
-  const source = unique(words.map((word) => word.text))
-  const target = unique(words.flatMap((word) => word.translations.map((t) => t.text)))
+  const source = answerPool(words.map((word) => word.text))
+  const target = answerPool(words.flatMap((word) => word.translations.map((t) => t.text)))
   return (
     (direction === 'forward' || source.length >= 4) &&
     (direction === 'reverse' || target.length >= 4)
@@ -91,10 +95,6 @@ function getInitialTargetLanguage(list?: GameList) {
 
 function getGameListKey(list: Pick<GameList, 'id' | 'source'>) {
   return `${list.source}:${list.id}`
-}
-
-function getWordCacheKey(list: Pick<GameList, 'id' | 'source'>, language: string) {
-  return `${getGameListKey(list)}:${language}`
 }
 
 function isGameWord(value: unknown): value is GameWord {
@@ -121,10 +121,23 @@ function isGameWord(value: unknown): value is GameWord {
 export default function GamePage({
   lists,
   initialListKey,
+  history,
+  autoDue,
   reviews,
 }: {
   lists: GameList[]
   reviews: ReviewCard[]
+  history: Array<{
+    id: string
+    mode: string
+    date: string
+    attempted: number
+    correct: number
+    canResume: boolean
+    finished: boolean
+    list?: string
+  }>
+  autoDue: boolean
   initialListKey?: string
 }) {
   const requestedList = lists.find((list) => getGameListKey(list) === initialListKey)
@@ -132,7 +145,11 @@ export default function GamePage({
     requestedList ??
     lists.find((list) => list.wordCount > 0 && list.translationLanguages.length > 0) ??
     lists[0]
-  const [dueRound, setDueRound] = useState<ReviewCard[] | null>(null)
+  const [dueRound, setDueRound] = useState<ReviewCard[] | null>(
+    autoDue && reviews.length ? reviews : null
+  )
+  const router = useRouter()
+  const tracking = useRef({ id: '', attempted: 0, correct: 0 })
   const [roundId, setRoundId] = useState(0)
   const [screen, setScreen] = useState<Screen>('setup')
   const [selectedListKey, setSelectedListKey] = useState(firstList ? getGameListKey(firstList) : '')
@@ -145,7 +162,6 @@ export default function GamePage({
   const [answer, setAnswer] = useState('')
   const [feedback, setFeedback] = useState<AnswerResult | null>(null)
   const [results, setResults] = useState<AnswerResult[]>([])
-  const [wordCache, setWordCache] = useState<Record<string, GameWord[]>>({})
   const [loadingGame, setLoadingGame] = useState(false)
   const [setupError, setSetupError] = useState('')
 
@@ -154,13 +170,8 @@ export default function GamePage({
     [lists, selectedListKey]
   )
 
-  const wordCacheKey = selectedList ? getWordCacheKey(selectedList, targetLanguage) : ''
-  const cachedWords = wordCacheKey ? wordCache[wordCacheKey] : undefined
-  const availableWordCount = cachedWords?.length ?? selectedList?.wordCount ?? 0
-  const quizAvailable = useMemo(
-    () => (cachedWords ? supportsQuiz(cachedWords, direction) : availableWordCount >= 4),
-    [cachedWords, direction, availableWordCount]
-  )
+  const availableWordCount = selectedList?.wordCount ?? 0
+  const quizAvailable = availableWordCount >= 4
 
   function changeList(listKey: string) {
     const nextList = lists.find((list) => getGameListKey(list) === listKey)
@@ -169,57 +180,69 @@ export default function GamePage({
     setSetupError('')
   }
 
-  function createQuestions(words: GameWord[], list: GameList) {
-    const currentSourceAnswers = mode === 'quiz' ? unique(words.map((word) => word.text)) : []
+  function createQuestions(
+    words: GameWord[],
+    list: GameList,
+    restored?: NonNullable<Awaited<ReturnType<typeof resumeRound>>>
+  ) {
+    const modeForRound = restored?.mode ?? mode
+    const language = restored?.language ?? targetLanguage
+    const pool = restored ? [...words, ...restored.choices] : words
+    const currentSourceAnswers =
+      modeForRound === 'quiz' ? answerPool(pool.map((word) => word.text)) : []
     const currentTargetAnswers =
-      mode === 'quiz'
-        ? unique(words.flatMap((word) => word.translations.map((translation) => translation.text)))
+      modeForRound === 'quiz'
+        ? answerPool(
+            pool.flatMap((word) => word.translations.map((translation) => translation.text))
+          )
         : []
     const questionLimit =
       mode === 'sprint' || amount === 'all' ? words.length : Math.min(amount, words.length)
-    const selectedWords = shuffle(words).slice(0, questionLimit)
+    const byId = new Map(words.map((w) => [w.id, w]))
+    const selectedWords = restored
+      ? restored.pending.map(([id]) => {
+          const word = byId.get(id)
+          if (!word) throw new Error('Un mot de cette partie a été supprimé.')
+          return word
+        })
+      : shuffle(words).slice(0, questionLimit)
 
     return selectedWords.map((word, index) => {
       const matchingTranslations = word.translations.filter(
-        (translation) => translation.language === targetLanguage
+        (translation) => translation.language === language
       )
       const translations = unique(matchingTranslations.map((translation) => translation.text))
       const resolvedDirection =
         direction === 'mixed' ? (Math.random() > 0.5 ? 'forward' : 'reverse') : direction
-      const isForward = resolvedDirection === 'forward'
+      const isForward = restored ? !restored.pending[index][1] : resolvedDirection === 'forward'
       const promptTranslation = isForward
         ? undefined
         : matchingTranslations[Math.floor(Math.random() * matchingTranslations.length)]
       const acceptedAnswers = isForward ? translations : [word.text]
       const possibleAnswers = isForward ? currentTargetAnswers : currentSourceAnswers
-      const distractors =
-        mode !== 'quiz'
-          ? []
-          : shuffle(
-              possibleAnswers.filter(
-                (candidate) =>
-                  !acceptedAnswers.some(
-                    (validAnswer) => normalizeAnswer(validAnswer) === normalizeAnswer(candidate)
-                  )
-              )
-            ).slice(0, 3)
+      const alternatives =
+        modeForRound === 'quiz' ? distractors(possibleAnswers, acceptedAnswers) : []
 
+      if (modeForRound === 'quiz' && alternatives.length !== 3)
+        throw new Error('Pas assez de réponses distinctes.')
       return {
+        reverse: !isForward,
         wordId: word.id,
         translationId: matchingTranslations[0].id,
         official: list.source === 'official',
         id: `${word.id}-${resolvedDirection}-${index}`,
         prompt: isForward ? word.text : (promptTranslation?.text ?? ''),
         promptNote: isForward ? word.note : promptTranslation?.note,
-        promptLanguage: isForward ? list.language : targetLanguage,
-        answerLanguage: isForward ? targetLanguage : list.language,
+        promptLanguage: isForward ? list.language : language,
+        answerLanguage: isForward ? language : list.language,
         acceptedAnswers,
-        options: shuffle([acceptedAnswers[0], ...distractors]),
+        options: shuffle([acceptedAnswers[0], ...alternatives]),
       }
     })
   }
 
   function beginRound(roundQuestions: Question[]) {
+    tracking.current = { id: crypto.randomUUID(), attempted: 0, correct: 0 }
     window.scrollTo(0, 0)
     setRoundId((id) => id + 1)
     setQuestions(roundQuestions)
@@ -236,15 +259,14 @@ export default function GamePage({
     setSetupError('')
 
     try {
-      const cacheKey = getWordCacheKey(selectedList, targetLanguage)
-      let words = wordCache[cacheKey]
-
-      if (words === undefined) {
+      const loadWords = async (bounded: boolean) => {
+        const params = new URLSearchParams({ language: targetLanguage })
+        if (bounded) params.set('amount', String(amount))
         const gamePath =
           selectedList.source === 'official'
             ? `/api/official-lists/${selectedList.id}/game`
             : `/api/lists/${selectedList.id}/game`
-        const response = await fetch(`${gamePath}?language=${encodeURIComponent(targetLanguage)}`, {
+        const response = await fetch(`${gamePath}?${params}`, {
           cache: 'no-store',
         })
         const data = (await response.json().catch(() => null)) as
@@ -270,8 +292,18 @@ export default function GamePage({
           throw new Error('Les données reçues pour la partie sont invalides.')
         }
 
-        words = data.words
-        setWordCache((current) => ({ ...current, [cacheKey]: words }))
+        return data.words
+      }
+      const bounded = mode !== 'sprint' && amount !== 'all'
+      let words = await loadWords(bounded)
+      // Repeated translations may leave a sample without enough distinct choices.
+      if (
+        bounded &&
+        mode === 'quiz' &&
+        !supportsQuiz(words, direction) &&
+        words.length < availableWordCount
+      ) {
+        words = await loadWords(false)
       }
 
       if (!words.length) {
@@ -290,6 +322,53 @@ export default function GamePage({
     }
   }
 
+  async function resume(id: string) {
+    setLoadingGame(true)
+    try {
+      const state = await resumeRound(id)
+      const list =
+        state &&
+        lists.find((l) => l.id === state.listId && (l.source === 'official') === state.official)
+      if (!state || !list) throw new Error('Cette partie est indisponible.')
+      const remaining = createQuestions(state.words, list, state)
+      setMode(state.mode)
+      setTargetLanguage(state.language)
+      setSelectedListKey(getGameListKey(list))
+      beginRound(remaining)
+      tracking.current = { id, attempted: state.attempted, correct: state.correct }
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Reprise impossible.')
+    } finally {
+      setLoadingGame(false)
+    }
+  }
+
+  function record(attempted: number, correct: number, pending: Question[], finished: boolean) {
+    if (!attempted) return
+    if (!tracking.current.id) tracking.current.id = crypto.randomUUID()
+    const base = tracking.current
+    // Bound the checkpoint payload for very large lists. No answers or notes are stored.
+    const remaining =
+      pending.length && pending.length <= 5000
+        ? { language: targetLanguage, pending: pending.map((q) => [q.wordId, q.reverse]) }
+        : null
+    void saveProgress({
+      id: base.id,
+      listId: dueRound ? null : selectedList?.id,
+      official: !dueRound && selectedList?.source === 'official',
+      mode: dueRound ? 'due' : mode,
+      attempted: base.attempted + attempted,
+      correct: base.correct + correct,
+      finished,
+      remaining,
+    })
+      .then((ok) => {
+        if (!ok) toast.error('Partie non synchronisée.')
+        else if (finished) router.refresh()
+      })
+      .catch(() => toast.error('Historique indisponible.'))
+  }
+
   function submitAnswer(value = answer) {
     const question = questions[questionIndex]
     if (!question || feedback || !value.trim()) return
@@ -301,6 +380,15 @@ export default function GamePage({
         (validAnswer) => normalizeAnswer(validAnswer) === normalizeAnswer(value)
       ),
     }
+    const remaining = questions.slice(questionIndex + 1)
+    if (!result.correct) remaining.push(question)
+    if (results.length === 0 || (results.length + 1) % 5 === 0 || !remaining.length)
+      record(
+        results.length + 1,
+        correctCount + Number(result.correct),
+        remaining,
+        !remaining.length
+      )
     setAnswer(value)
     setFeedback(result)
     setResults((current) => [...current, result])
@@ -321,6 +409,11 @@ export default function GamePage({
   }
 
   function leaveGame() {
+    if (screen === 'playing' && results.length) {
+      const pending = questions.slice(questionIndex + Number(!!feedback))
+      if (pending.length) record(results.length, correctCount, pending, false)
+    }
+    router.refresh()
     setScreen('setup')
     setQuestions([])
     setResults([])
@@ -337,11 +430,33 @@ export default function GamePage({
   ).size
   const score = results.length ? Math.round((correctCount / results.length) * 100) : 0
 
-  if (dueRound) return <Flashcards cards={dueRound} leave={() => setDueRound(null)} />
+  if (dueRound)
+    return (
+      <Flashcards
+        progress={(n, c) => record(n, c, [], n === dueRound.length)}
+        cards={dueRound}
+        leave={() => setDueRound(null)}
+      />
+    )
   if (screen === 'playing' && currentQuestion) {
-    if (mode === 'cards') return <Flashcards cards={questions} leave={leaveGame} />
+    if (mode === 'cards')
+      return (
+        <Flashcards
+          progress={(n, c) => record(n, c, questions.slice(n), n === questions.length)}
+          cards={questions}
+          leave={leaveGame}
+        />
+      )
     if (mode === 'sprint')
-      return <Sprint key={roundId} cards={questions} leave={leaveGame} replay={startGame} />
+      return (
+        <Sprint
+          complete={(n, c) => record(n, c, [], true)}
+          key={roundId}
+          cards={questions}
+          leave={leaveGame}
+          replay={startGame}
+        />
+      )
     return (
       <GameRound
         question={currentQuestion}
@@ -392,6 +507,7 @@ export default function GamePage({
           <Button
             onClick={() => {
               window.scrollTo(0, 0)
+              tracking.current = { id: crypto.randomUUID(), attempted: 0, correct: 0 }
               setDueRound(reviews)
             }}
           >
@@ -399,6 +515,28 @@ export default function GamePage({
           </Button>
         )}
       </section>
+      {history.length > 0 && (
+        <details className="mb-6">
+          <summary className="cursor-pointer">Historique et reprise des séances</summary>
+          {history.map((r) => (
+            <div
+              key={r.id}
+              className="flex flex-wrap items-center justify-between gap-2 border-b py-3 text-sm"
+            >
+              <span>
+                {r.date} · {r.list} · {modeLabels[r.mode as GameMode] ?? 'Révisions'} · {r.correct}/
+                {r.attempted} {r.mode === 'cards' || r.mode === 'due' ? 'connues' : 'correctes'} ·{' '}
+                {r.finished ? 'Terminée' : 'Interrompue'}
+              </span>
+              {r.canResume && (
+                <Button disabled={loadingGame} onClick={() => resume(r.id)}>
+                  Reprendre
+                </Button>
+              )}
+            </div>
+          ))}
+        </details>
+      )}
       {!lists.length ? (
         <EmptyGameState />
       ) : (

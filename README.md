@@ -63,3 +63,31 @@ Apply `20261228090000_reviews_and_sharing` before serving the updated app. Run
 
 Run the practice tests with Node 22.23 or later using
 `node --experimental-strip-types --test tests/practice.test.mjs`.
+
+## Navigation tests
+
+After building, run `pnpm exec next start -H 127.0.0.1 -p 39731` and, in another
+terminal, run `WORDS_TEST_ORIGIN=http://127.0.0.1:39731 node --experimental-strip-types --test tests/*.test.mjs`.
+Without the origin, the HTTP tests are skipped.
+
+## Study and administration update
+
+Before serving this version, apply the additive migration
+`20270101000000_study_and_admin` with `pnpm exec prisma migrate deploy` on the
+intended database and regenerate the Prisma client. Development validation used
+a disposable local PostgreSQL database only.
+
+- Goals count words added in the Jerusalem calendar day. Favorites and the
+  difficult filter apply to personal words. Short games sample 10, 20 or 50
+  words. Full games and sprints still load the whole list.
+- The game page shows the latest 15 sessions. Writing, quiz and list flashcard
+  rounds save remaining word IDs after the first answer, every fifth answer and
+  on explicit exit, up to 5,000 pending words. Scores are self-reported.
+  Timed sprints and mixed due reviews do not restore a queue.
+- Offline review is a user-initiated HTML export of displayed words. The file
+  contains translations, remains readable after logout and does not sync.
+- Admins can open /account/admin from the library. Unpublish to keep reviews.
+  Permanent deletion removes associated translations, reviews and reports.
+- Set WORDS_QUERY_PROFILE=1 to sample 5% of profiled scopes in production logs.
+  Counts reflect Prisma operations, not SQL statements or invoices. IP budgets
+  are per instance on Vercel. CSP is report-only.

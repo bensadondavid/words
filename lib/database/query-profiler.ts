@@ -16,10 +16,14 @@ type QueryProfile = {
   slowQueries: SlowQuery[]
 }
 
-const queryProfileStorage = new AsyncLocalStorage<QueryProfile>()
+// Route bundles share the Prisma client; its extension must see the same request context.
+const runtime = globalThis as typeof globalThis & {
+  wordsQueryContext?: AsyncLocalStorage<QueryProfile>
+}
+const queryProfileStorage = (runtime.wordsQueryContext ??= new AsyncLocalStorage<QueryProfile>())
 
 export function isQueryProfilingEnabled() {
-  return process.env.NODE_ENV === 'development'
+  return process.env.NODE_ENV === 'development' || process.env.WORDS_QUERY_PROFILE === '1'
 }
 
 export function recordPrismaQuery(
@@ -38,7 +42,7 @@ export function recordPrismaQuery(
   const profile = queryProfileStorage.getStore()
 
   if (!profile) {
-    if (roundedDuration >= SLOW_QUERY_THRESHOLD_MS) {
+    if (process.env.NODE_ENV === 'development' && roundedDuration >= SLOW_QUERY_THRESHOLD_MS) {
       console.warn(
         JSON.stringify({
           level: 'warn',
@@ -60,11 +64,12 @@ export function recordPrismaQuery(
   }
 }
 
-export async function withQueryProfile<Result>(
-  label: string,
-  operation: () => Promise<Result>
-) {
-  if (!isQueryProfilingEnabled() || queryProfileStorage.getStore()) {
+export async function withQueryProfile<Result>(label: string, operation: () => Promise<Result>) {
+  if (
+    !isQueryProfilingEnabled() ||
+    queryProfileStorage.getStore() ||
+    (process.env.NODE_ENV === 'production' && Math.random() >= 0.05)
+  ) {
     return operation()
   }
 
@@ -87,8 +92,7 @@ export async function withQueryProfile<Result>(
         scope: profile.label,
         durationMs: Math.round(durationMs * 100) / 100,
         queryCount: profile.queryCount,
-        queryDurationMs:
-          Math.round(profile.queryDurationMs * 100) / 100,
+        queryDurationMs: Math.round(profile.queryDurationMs * 100) / 100,
         slowQueryThresholdMs: SLOW_QUERY_THRESHOLD_MS,
         slowQueries: profile.slowQueries,
       }

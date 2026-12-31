@@ -37,7 +37,7 @@ async function getLists(request: Request) {
       })),
     })
   } catch (error) {
-    console.error('Unable to get lists', error)
+    console.error('Unable to get lists', error instanceof Error ? error.name : 'UnknownError')
     return NextResponse.json(
       { error: 'Impossible de charger les listes.' },
       { status: 500 }

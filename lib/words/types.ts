@@ -1,10 +1,12 @@
 export type WordFeedTranslation = {
+  interval: number | null
   id: string
   text: string
   language: string
 }
 
 export type WordFeedItem = {
+  favorite: boolean
   id: string
   text: string
   language: string

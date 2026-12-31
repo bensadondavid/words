@@ -101,7 +101,7 @@ async function getWords(
       { headers: { 'Cache-Control': 'private, no-store' } }
     )
   } catch (error) {
-    console.error('Unable to load list words', error)
+    console.error('Unable to load list words', error instanceof Error ? error.name : 'UnknownError')
     return NextResponse.json(
       { error: 'Impossible de charger les mots suivants.' },
       { status: 500 }
@@ -168,7 +168,7 @@ async function createWord(
       )
     }
 
-    console.error('Unable to create word', error)
+    console.error('Unable to create word', error instanceof Error ? error.name : 'UnknownError')
     return NextResponse.json({ error: 'Impossible de créer le mot.' }, { status: 500 })
   }
 }
@@ -245,7 +245,7 @@ async function updateWord(
       )
     }
 
-    console.error('Unable to update word', error)
+    console.error('Unable to update word', error instanceof Error ? error.name : 'UnknownError')
     return NextResponse.json({ error: 'Impossible de modifier le mot.' }, { status: 500 })
   }
 }
@@ -288,7 +288,7 @@ async function deleteWord(
 
     return NextResponse.json({ success: true })
   } catch (error) {
-    console.error('Unable to delete word', error)
+    console.error('Unable to delete word', error instanceof Error ? error.name : 'UnknownError')
     return NextResponse.json({ error: 'Impossible de supprimer le mot.' }, { status: 500 })
   }
 }

@@ -270,7 +270,7 @@ async function updateList(request: Request) {
       )
     }
 
-    console.error('Unable to update list', error)
+    console.error('Unable to update list', error instanceof Error ? error.name : 'UnknownError')
     return NextResponse.json(
       { error: 'Impossible de modifier la liste.' },
       { status: 500 }

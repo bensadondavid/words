@@ -1,3 +1,6 @@
+import { updateGoal } from "../words/actions";
+import { dashboard } from "@/lib/study/dashboard";
+import { Suspense } from "react";
 import { QuickReview } from "@/components/pages/QuickReview";
 import { Notebook } from "@/components/ui/notebook";
 import Image from "next/image";
@@ -45,19 +48,12 @@ async function renderHomePage() {
 
   const today = new Date();
 
-  const [lists, recentWords, activityRows] = await Promise.all([
-    prisma.list.findMany({
-      where: { userId: session.user.id },
-      orderBy: { updatedAt: "desc" },
-      select: {
-        id: true,
-        name: true,
-        language: true,
-        updatedAt: true,
-        translationLists: { select: { language: true } },
-        _count: { select: { words: true } },
-      },
-    }),
+  const [
+    { lists, totalWords, languageCount, listCount, dailyGoal },
+    recentWords,
+    activityRows,
+  ] = await Promise.all([
+    dashboard(session.user.id),
     prisma.word.findMany({
       where: { list: { userId: session.user.id } },
       orderBy: { createdAt: "desc" },
@@ -83,26 +79,15 @@ async function renderHomePage() {
       FROM "Word" AS word
       INNER JOIN "List" AS list ON list."id" = word."listId"
       WHERE list."userId" = ${session.user.id}
-        AND (
-          (word."createdAt" AT TIME ZONE 'UTC') AT TIME ZONE 'Asia/Jerusalem'
-        ) >= (
-          CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Jerusalem'
-        )::date - (${DAY_COUNT - 1} * INTERVAL '1 day')
+        AND word."createdAt" >= (
+          ((CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Jerusalem')::date - ${DAY_COUNT - 1}::int)::timestamp
+          AT TIME ZONE 'Asia/Jerusalem' AT TIME ZONE 'UTC'
+        )
       GROUP BY 1
       ORDER BY 1
     `,
   ]);
 
-  const totalWords = lists.reduce(
-    (total, list) => total + list._count.words,
-    0,
-  );
-  const languageCount = new Set(
-    lists.flatMap((list) => [
-      list.language,
-      ...list.translationLists.map(({ language }) => language),
-    ]),
-  ).size;
   const activityCounts = new Map(
     activityRows.map(({ key, count }) => [key, count]),
   );
@@ -158,16 +143,38 @@ async function renderHomePage() {
               Bonjour, <em>{session.user.name}</em>
             </h1>
             <p className="mt-3 text-sm">
-              {totalWords} {totalWords > 1 ? "mots" : "mot"} · {lists.length}{" "}
-              {lists.length > 1 ? "listes" : "liste"} · {languageCount}{" "}
+              {totalWords} {totalWords > 1 ? "mots" : "mot"} · {listCount}{" "}
+              {listCount > 1 ? "listes" : "liste"} · {languageCount}{" "}
               {languageCount > 1 ? "langues" : "langue"}
             </p>
+            <details className="mt-3 text-sm">
+              <summary className="cursor-pointer">
+                Objectif du jour · {activity.at(-1)?.count ?? 0} / {dailyGoal}{" "}
+                mots ajoutés
+              </summary>
+              <form action={updateGoal} className="mt-3 flex flex-wrap gap-2">
+                <input
+                  className="w-24 rounded-lg border px-3"
+                  aria-label="Mots par jour"
+                  type="number"
+                  name="goal"
+                  min={1}
+                  max={500}
+                  defaultValue={dailyGoal}
+                  required
+                />
+                <Button variant="outline">Enregistrer</Button>
+              </form>
+            </details>
             <div className="mt-6 flex flex-wrap gap-3">
+              <Suspense fallback={null}>
+                <DueLink userId={session.user.id} />
+              </Suspense>
               <Button asChild>
                 <Link href={playHref}>
                   {totalWords
                     ? "Réviser ma dernière liste"
-                    : lists.length
+                    : listCount
                       ? "Ajouter des mots"
                       : "Créer ma première liste"}
                   <ArrowRight />
@@ -200,7 +207,7 @@ async function renderHomePage() {
 
         <section>
           <SectionHeader title="Listes récentes" href="/account/lists" />
-          {lists.length ? (
+          {listCount ? (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {lists.slice(0, 3).map((list) => (
                 <Notebook
@@ -369,5 +376,28 @@ function EmptySection({
         <Link href={href}>{action}</Link>
       </Button>
     </div>
+  );
+}
+
+async function DueLink({ userId }: { userId: string }) {
+  const count = await withQueryProfile("home:due", () =>
+    prisma.review.count({
+      where: {
+        userId,
+        dueAt: { lte: new Date() },
+        OR: [
+          { translation: { word: { list: { userId } } } },
+          { officialTranslation: { word: { list: { published: true } } } },
+        ],
+      },
+    }),
+  );
+  if (!count) return null;
+  return (
+    <Button asChild variant="secondary">
+      <Link href="/account/test?due=1">
+        {count} carte{count > 1 ? "s" : ""} à réviser
+      </Link>
+    </Button>
   );
 }

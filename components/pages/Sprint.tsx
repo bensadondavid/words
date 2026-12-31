@@ -14,10 +14,12 @@ type Attempt = { answer: string; correct: boolean };
 
 export function Sprint({
   cards,
+  complete,
   leave,
   replay,
 }: {
   cards: Card[];
+  complete: (attempted: number, correct: number) => void;
   leave: () => void;
   replay: () => void;
 }) {
@@ -29,6 +31,14 @@ export function Sprint({
   const current = cards[attempts.length];
   const score = attempts.filter((a) => a.correct).length;
   const done = !current || remaining === 0;
+
+  const recorded = useRef(false);
+  useEffect(() => {
+    if (done && !recorded.current) {
+      recorded.current = true;
+      complete(attempts.length, score);
+    }
+  }, [done, attempts.length, score, complete]);
 
   useEffect(() => {
     if (done) return;

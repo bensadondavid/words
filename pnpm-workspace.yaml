@@ -5,3 +5,6 @@ allowBuilds:
 ignoredBuiltDependencies:
   - sharp
   - unrs-resolver
+# Prisma 7.10.1 pins this optional Better Auth peer below its security fix.
+overrides:
+  'mysql2@3.24.4': '3.25.0'

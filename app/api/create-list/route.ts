@@ -85,7 +85,7 @@ async function createList(request: Request) {
       )
     }
 
-    console.error('Unable to create list', error)
+    console.error('Unable to create list', error instanceof Error ? error.name : 'UnknownError')
     return NextResponse.json(
       { error: 'Impossible de créer la liste.' },
       { status: 500 }

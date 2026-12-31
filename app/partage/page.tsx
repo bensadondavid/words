@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SharedList } from "@/app/api/partage/route";
 import { Brand } from "@/components/layout/Brand";
 import { SpeakButton } from "@/components/ui/speak-button";
@@ -8,10 +8,34 @@ import { QuickReview } from "@/components/pages/QuickReview";
 
 export default function SharedPage() {
   const [list, setList] = useState<SharedList>();
+  const [loading, setLoading] = useState(false);
+  const version = useRef(0);
+  async function more() {
+    if (!list || loading || list.nextCursor === null) return;
+    const request = version.current;
+    setLoading(true);
+    try {
+      const response = await fetch("/api/partage?cursor=" + list.nextCursor, {
+        method: "POST",
+        headers: { Authorization: "Bearer " + window.location.hash.slice(1) },
+        cache: "no-store",
+      });
+      const page: SharedList = response.ok ? await response.json() : null;
+      if (request === version.current)
+        setList(
+          page ? { ...page, words: [...list.words, ...page.words] } : null,
+        );
+    } catch {
+      if (request === version.current) setList(null);
+    } finally {
+      if (request === version.current) setLoading(false);
+    }
+  }
   useEffect(() => {
-    let version = 0;
+    const generation = version;
     function load() {
-      const request = ++version;
+      const request = ++generation.current;
+      setLoading(false);
       setList(undefined);
       const token = window.location.hash.slice(1);
       if (!/^[A-Za-z0-9_-]{43}$/.test(token)) {
@@ -25,16 +49,16 @@ export default function SharedPage() {
       })
         .then((response) => (response.ok ? response.json() : null))
         .then((result: SharedList) => {
-          if (request === version) setList(result);
+          if (request === generation.current) setList(result);
         })
         .catch(() => {
-          if (request === version) setList(null);
+          if (request === generation.current) setList(null);
         });
     }
     load();
     window.addEventListener("hashchange", load);
     return () => {
-      version++;
+      generation.current++;
       window.removeEventListener("hashchange", load);
     };
   }, []);
@@ -75,6 +99,15 @@ export default function SharedPage() {
               ))}
             </article>
           ))}
+          {list.nextCursor !== null && (
+            <button
+              className="my-4 underline"
+              disabled={loading}
+              onClick={more}
+            >
+              {loading ? "Chargement…" : "Afficher plus de mots"}
+            </button>
+          )}
         </>
       ) : (
         <p role="status" className="mt-10">

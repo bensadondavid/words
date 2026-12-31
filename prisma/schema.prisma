@@ -25,6 +25,10 @@ model User {
   accounts      Account[]
   lists         List[]
 
+  dailyGoal Int @default(5)
+  rounds StudyRound[]
+  reports Report[]
+  adminEvents AdminEvent[]
   passkeys Passkey[]
   reviews  Review[]
 
@@ -121,6 +125,7 @@ model Word {
   text     String
   language String
   note     String?
+  favorite Boolean @default(false)
   listId   String?
   list     List?   @relation(fields: [listId], references: [id], onDelete: Cascade)
 
@@ -251,4 +256,51 @@ model Review {
   @@unique([userId, translationId])
   @@unique([userId, officialTranslationId])
   @@index([userId, dueAt])
+}
+
+// Keep history independent of deleted lists. Checkpoints only contain identifiers,
+// directions and progress. Every resume rechecks ownership or publication.
+model StudyRound {
+  id String @id
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mode String
+  listId String?
+  official Boolean
+  attempted Int @default(0)
+  correct Int @default(0)
+  checkpoint Json?
+  startedAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  finishedAt DateTime?
+
+  @@index([userId, updatedAt])
+  @@index([updatedAt])
+  @@index([official, listId])
+}
+
+// Reports are attached to official content only.
+model Report {
+  id String @id @default(cuid())
+  userId String
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  listId String
+  reason String
+  createdAt DateTime @default(now())
+  resolvedAt DateTime?
+
+  @@unique([userId, listId])
+  @@index([resolvedAt, createdAt])
+}
+
+// Log identifiers, never personal notes, emails or shared links.
+model AdminEvent {
+  id String @id @default(cuid())
+  userId String?
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action String
+  targetId String
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }

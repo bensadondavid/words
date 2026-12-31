@@ -3,20 +3,10 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
-import {
-  BookOpen,
-  Gamepad2,
-  LoaderCircle,
-  ShieldCheck,
-  Trash2,
-  Upload,
-} from 'lucide-react'
+import { BookOpen, Gamepad2, LoaderCircle, ShieldCheck, Flag, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 
-import {
-  deleteOfficialList,
-  publishOfficialList,
-} from '@/app/account/library/actions'
+import { reportList, publishOfficialList } from '@/app/account/library/actions'
 import { Button } from '@/components/ui/button'
 
 export type OfficialListSummary = {
@@ -49,15 +39,18 @@ export default function LibraryPage({
   const firstPublishableList = sourceLists.find(
     (list) => list.wordCount > 0 && list.translationLanguages.length > 0
   )
-  const [sourceListId, setSourceListId] = useState(
-    firstPublishableList?.id ?? ''
-  )
+  const [sourceListId, setSourceListId] = useState(firstPublishableList?.id ?? '')
   const [description, setDescription] = useState('')
   const [publishing, setPublishing] = useState(false)
-  const [deletingId, setDeletingId] = useState('')
 
   async function publishList() {
     if (!sourceListId || publishing) return
+    if (
+      !window.confirm(
+        'Publier tous les mots, traductions et notes de cette liste pour les membres ?'
+      )
+    )
+      return
     setPublishing(true)
 
     try {
@@ -77,36 +70,12 @@ export default function LibraryPage({
     }
   }
 
-  async function removeList(list: OfficialListSummary) {
-    if (deletingId) return
-    if (!window.confirm(`Supprimer « ${list.name} » de la bibliothèque ?`)) return
-    setDeletingId(list.id)
-
-    try {
-      const result = await deleteOfficialList({ officialListId: list.id })
-      if ('error' in result && result.error) throw new Error(result.error)
-      if (!('success' in result) || !result.success) {
-        throw new Error('Impossible de supprimer cette liste.')
-      }
-
-      toast.success('Liste officielle supprimée.')
-      router.refresh()
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Une erreur est survenue.')
-    } finally {
-      setDeletingId('')
-    }
-  }
-
   return (
     <section className="mx-auto w-full max-w-6xl px-4 pb-12 pt-6 sm:px-6 lg:px-8">
       <header className="mb-8">
-        <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">
-          Bibliothèque
-        </h1>
+        <h1 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Bibliothèque</h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">
-          Entraînez-vous directement avec des listes préparées et maintenues par
-          l’équipe.
+          Entraînez-vous directement avec des listes préparées et maintenues par l’équipe.
         </p>
       </header>
 
@@ -118,9 +87,11 @@ export default function LibraryPage({
             </span>
             <div>
               <h2 className="font-bold">Administration de la bibliothèque</h2>
+              <Link className="underline text-sm" href="/account/admin">
+                Ouvrir l’administration
+              </Link>
               <p className="mt-1 text-sm text-muted-foreground">
-                Publiez une copie complète d’une de vos listes, avec ses mots,
-                traductions et notes.
+                Publiez une copie complète d’une de vos listes, avec ses mots, traductions et notes.
               </p>
             </div>
           </div>
@@ -138,10 +109,7 @@ export default function LibraryPage({
                     <option
                       key={list.id}
                       value={list.id}
-                      disabled={
-                        list.wordCount === 0 ||
-                        list.translationLanguages.length === 0
-                      }
+                      disabled={list.wordCount === 0 || list.translationLanguages.length === 0}
                     >
                       {list.name} · {list.wordCount} mot
                       {list.wordCount > 1 ? 's' : ''}
@@ -159,11 +127,15 @@ export default function LibraryPage({
                   className="h-11 rounded-md border bg-background px-3 font-normal outline-none focus:ring-2 focus:ring-ring"
                 />
               </label>
-              <Button
-                size="lg"
-                onClick={publishList}
-                disabled={!sourceListId || publishing}
-              >
+              {sourceListId && (
+                <Link
+                  className="text-sm underline"
+                  href={'/account/admin?preview=' + encodeURIComponent(sourceListId)}
+                >
+                  Prévisualiser les mots et notes
+                </Link>
+              )}
+              <Button size="lg" onClick={publishList} disabled={!sourceListId || publishing}>
                 {publishing ? (
                   <LoaderCircle className="size-4 animate-spin" />
                 ) : (
@@ -195,34 +167,45 @@ export default function LibraryPage({
               key={list.id}
               className="grid items-center gap-5 py-6 sm:grid-cols-[90px_1fr_auto] sm:gap-7"
             >
-              <div aria-hidden="true" className="notebook grid h-16 w-14 place-items-center pl-1 font-serif text-2xl sm:h-28 sm:w-22 sm:text-4xl">
-                {String(index+1).padStart(2,'0')}
+              <div
+                aria-hidden="true"
+                className="notebook grid h-16 w-14 place-items-center pl-1 font-serif text-2xl sm:h-28 sm:w-22 sm:text-4xl"
+              >
+                {String(index + 1).padStart(2, '0')}
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-medium capitalize">{list.language} → {list.translationLanguages.join(', ')}</p>
+                <p className="text-sm font-medium capitalize">
+                  {list.language} → {list.translationLanguages.join(', ')}
+                </p>
                 <h2 className="mt-1 font-serif text-4xl wrap-anywhere">{list.name}</h2>
-                <p className="mt-2 text-sm text-muted-foreground wrap-anywhere">{list.wordCount} mot{list.wordCount > 1 ? 's' : ''}{list.description && ' · '+list.description}</p>
+                <p className="mt-2 text-sm text-muted-foreground wrap-anywhere">
+                  {list.wordCount} mot{list.wordCount > 1 ? 's' : ''}
+                  {list.description && ' · ' + list.description}
+                </p>
               </div>
               <div className="flex items-center gap-3">
-                {isAdmin && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => removeList(list)}
-                    disabled={Boolean(deletingId)}
-                    aria-label={`Supprimer ${list.name}`}
-                  >
-                    {deletingId === list.id ? (
-                      <LoaderCircle className="size-4 animate-spin" />
-                    ) : (
-                      <Trash2 className="size-4" />
-                    )}
-                  </Button>
-                )}
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={'Signaler ' + list.name}
+                  onClick={async () => {
+                    const reason = window.prompt(
+                      'Que souhaites-tu signaler ? (500 caractères maximum)'
+                    )
+                    if (!reason?.trim()) return
+                    try {
+                      const result = await reportList({ id: list.id, reason })
+                      if (result.error) toast.error(result.error)
+                      else toast.success('Signalement enregistré.')
+                    } catch {
+                      toast.error('Signalement indisponible.')
+                    }
+                  }}
+                >
+                  <Flag />
+                </Button>
                 <Button asChild>
-                  <Link
-                    href={`/account/test?list=${encodeURIComponent(`official:${list.id}`)}`}
-                  >
+                  <Link href={`/account/test?list=${encodeURIComponent(`official:${list.id}`)}`}>
                     <Gamepad2 className="size-4" /> Jouer
                   </Link>
                 </Button>

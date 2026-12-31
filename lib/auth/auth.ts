@@ -35,7 +35,7 @@ export const auth = betterAuth({
   }),
 
   trustedOrigins: [
-    "http://localhost:3001",
+    ...(process.env.NODE_ENV === "development" ? ["http://localhost:3001"] : []),
     process.env.BETTER_AUTH_URL!,
   ],
 
@@ -60,7 +60,7 @@ export const auth = betterAuth({
         text: `Salut ${user.name ?? ''},\n\nRéinitialise ton mot de passe : ${url}`,
       })
 
-      if (error) throw new Error(`Échec de l’envoi de l’email : ${error.message}`)
+      if (error) throw new Error("Échec de l’envoi de l’email.")
     }
   },
 
@@ -81,7 +81,7 @@ export const auth = betterAuth({
         text: `Salut ${user.name ?? ''},\n\nVérifie ton email : ${url}`,
       })
 
-      if (error) throw new Error(`Échec de l’envoi de l’email : ${error.message}`)
+      if (error) throw new Error("Échec de l’envoi de l’email.")
       }
   },
 

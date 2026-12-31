@@ -40,3 +40,24 @@ export function schedule(rating: Rating, previousDays: number, now: number) {
 }
 
 export type ReviewCard = Card & { translationId: string; official: boolean };
+
+// Normalize each pool once. Each translation language is unique per word.
+export function answerPool(values: string[]) {
+  return [
+    ...new Map(
+      values.map((value) => [normalizeAnswer(value), value.trim()]),
+    ).entries(),
+  ].filter(([key]) => key.length > 0);
+}
+
+export function distractors(pool: [string, string][], accepted: string[]) {
+  const excluded = new Set(accepted.map(normalizeAnswer));
+  const choices: string[] = [];
+  // Partial Fisher-Yates keeps the pool shuffled for the next question.
+  for (let i = 0; i < pool.length && choices.length < 3; i++) {
+    const j = i + Math.floor(Math.random() * (pool.length - i));
+    [pool[i], pool[j]] = [pool[j], pool[i]];
+    if (!excluded.has(pool[i][0])) choices.push(pool[i][1]);
+  }
+  return choices;
+}

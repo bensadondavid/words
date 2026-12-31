@@ -16,14 +16,17 @@ async function getWords(request: Request) {
   }
 
   try {
-    const cursor = new URL(request.url).searchParams.get('cursor') ?? undefined
-    const page = await getUserWordsPage(session.user.id, cursor)
-    return NextResponse.json(page)
-  } catch (error) {
-    console.error('Unable to get words', error)
-    return NextResponse.json(
-      { error: 'Impossible de charger les mots.' },
-      { status: 500 }
+    const params = new URL(request.url).searchParams
+    const cursor = params.get('cursor') ?? undefined
+    const page = await getUserWordsPage(
+      session.user.id,
+      cursor,
+      params.get('q') ?? '',
+      params.get('filter') ?? ''
     )
+    return NextResponse.json(page, { headers: { 'Cache-Control': 'private, no-store' } })
+  } catch (error) {
+    console.error('Unable to get words', error instanceof Error ? error.name : 'UnknownError')
+    return NextResponse.json({ error: 'Impossible de charger les mots.' }, { status: 500 })
   }
 }
