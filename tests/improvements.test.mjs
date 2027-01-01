@@ -6,7 +6,7 @@ import {
   normalizeAnswer,
 } from "../lib/study/practice.ts";
 import { withinBudget } from "../lib/request-budget.ts";
-import { offlineCards } from "../lib/study/offline.ts";
+import { offlineCards, offlineDeck } from "../lib/study/offline.ts";
 
 test("quiz choices never repeat an equivalent answer", () => {
   const pool = answerPool(["L’Été", " l'été ", "a", "A", "b", "C", "d"]);
@@ -38,4 +38,17 @@ test("offline cards contain escaped text and no private notes or identifiers", (
   assert.match(html, /&lt;script&gt;/);
   assert.match(html, /&lt;img&gt;&amp;/);
   assert.doesNotMatch(html, /<script|<img|private-note|private-id/);
+});
+
+test("offline decks exclude notes, identifiers and words without translations", () => {
+  const word = {
+    text: "bonjour",
+    language: "fr",
+    note: "not saved",
+    id: "hidden",
+    translations: [{ language: "en", text: "hello", id: "secret" }],
+  };
+  assert.deepEqual(offlineDeck([word, { ...word, translations: [] }]), [
+    { prompt: "bonjour", language: "fr", answers: ["en · hello"] },
+  ]);
 });

@@ -1,5 +1,6 @@
 'use client'
 
+import { forgetDeck } from '@/lib/study/offline'
 import { LogOut } from "lucide-react"
 import { useState } from 'react'
 import { useRouter } from "next/navigation"
@@ -23,6 +24,7 @@ export const LogOutBtn = ()=>{
                 return
             }
 
+            forgetDeck()
             router.replace('/login')
             router.refresh()
         } catch {

@@ -1,5 +1,6 @@
 'use client'
 
+import { forgetDeck } from '@/lib/study/offline'
 import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
@@ -166,6 +167,7 @@ export default function ParametersPage() {
         return
       }
 
+      forgetDeck()
       router.push('/login')
       router.refresh()
     } finally {

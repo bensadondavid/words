@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { setFavorite } from '@/app/account/words/actions'
-import { offlineCards } from '@/lib/study/offline'
+import { offlineCards, prepareDeck } from '@/lib/study/offline'
 import { Star } from 'lucide-react'
 import { toast } from 'sonner'
 import Link from 'next/link'
@@ -36,7 +36,7 @@ export default function WordsPage({ initialPage, q, filter }: WordsPageProps) {
     try {
       const response = await fetch(
         `/api/words?${new URLSearchParams({ cursor: nextCursor, q, filter })}`,
-        { cache: 'no-store' }
+        { cache: 'no-store' },
       )
       const data = (await response.json().catch(() => null)) as
         | WordsPageData
@@ -47,7 +47,7 @@ export default function WordsPage({ initialPage, q, filter }: WordsPageProps) {
         throw new Error(
           data && 'error' in data && data.error
             ? data.error
-            : 'Impossible de charger les mots suivants.'
+            : 'Impossible de charger les mots suivants.',
         )
       }
 
@@ -59,7 +59,7 @@ export default function WordsPage({ initialPage, q, filter }: WordsPageProps) {
       setNextCursor(data.nextCursor)
     } catch (loadError) {
       setError(
-        loadError instanceof Error ? loadError.message : 'Impossible de charger les mots suivants.'
+        loadError instanceof Error ? loadError.message : 'Impossible de charger les mots suivants.',
       )
     } finally {
       loadingRef.current = false
@@ -75,7 +75,7 @@ export default function WordsPage({ initialPage, q, filter }: WordsPageProps) {
       ([entry]) => {
         if (entry.isIntersecting) void loadMore()
       },
-      { rootMargin: '300px 0px' }
+      { rootMargin: '300px 0px' },
     )
 
     observer.observe(sentinel)
@@ -115,29 +115,55 @@ export default function WordsPage({ initialPage, q, filter }: WordsPageProps) {
           </select>
           <Button>Rechercher</Button>
         </form>
-        {!!words.length && (
-          <button
-            className="mb-4 underline text-sm"
-            onClick={() => {
-              if (
-                !window.confirm(
-                  'Télécharger les mots affichés dans un fichier privé lisible hors ligne ? Toute personne ayant ce fichier pourra lire les traductions.'
+        <details className="mb-4 text-sm">
+          <summary className="cursor-pointer underline">Réviser hors ligne</summary>
+          <p className="my-3 max-w-xl">
+            La copie contient les mots affichés et leurs traductions. Elle remplace la précédente et
+            reste lisible par toute personne utilisant ce navigateur. La déconnexion efface la copie
+            du navigateur, mais pas les fichiers téléchargés.
+          </p>
+          <div className="flex flex-wrap items-center gap-3">
+            {!!words.length && (
+              <Button
+                variant="outline"
+                onClick={async () => {
+                  try {
+                    if (await prepareDeck(words)) return toast.success('Copie hors ligne prête.')
+                  } catch {}
+                  toast.error('Copie impossible. Tu peux télécharger le fichier.')
+                }}
+              >
+                Enregistrer sur cet appareil
+              </Button>
+            )}
+            <a className="underline" href="/revision.html">
+              Ouvrir la copie
+            </a>
+          </div>
+          {!!words.length && (
+            <button
+              className="mb-4 underline text-sm"
+              onClick={() => {
+                if (
+                  !window.confirm(
+                    'Télécharger les mots affichés dans un fichier privé lisible hors ligne ? Toute personne ayant ce fichier pourra lire les traductions.',
+                  )
                 )
-              )
-                return
-              const url = URL.createObjectURL(
-                new Blob([offlineCards(words)], { type: 'text/html;charset=utf-8' })
-              )
-              const a = document.createElement('a')
-              a.href = url
-              a.download = 'words-revision.html'
-              a.click()
-              setTimeout(() => URL.revokeObjectURL(url), 30000)
-            }}
-          >
-            Réviser hors ligne · Télécharger les mots affichés
-          </button>
-        )}
+                  return
+                const url = URL.createObjectURL(
+                  new Blob([offlineCards(words)], { type: 'text/html;charset=utf-8' }),
+                )
+                const a = document.createElement('a')
+                a.href = url
+                a.download = 'words-revision.html'
+                a.click()
+                setTimeout(() => URL.revokeObjectURL(url), 30000)
+              }}
+            >
+              Télécharger les mots affichés
+            </button>
+          )}
+        </details>
         {words.length === 0 && (q || filter) ? (
           <Link href="/account/words" className="underline">
             Aucun résultat · Réinitialiser
@@ -164,7 +190,7 @@ export default function WordsPage({ initialPage, q, filter }: WordsPageProps) {
                     setWords((prev) =>
                       prev
                         .map((w) => (w.id === word.id ? { ...w, favorite: !word.favorite } : w))
-                        .filter((w) => filter !== 'favorites' || w.favorite)
+                        .filter((w) => filter !== 'favorites' || w.favorite),
                     )
                   } catch {
                     toast.error('Impossible de modifier ce favori.')

@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+  />
+  <title>Words · Révision hors ligne</title>
+  <style>
+    body {
+      margin: 3rem auto;
+      padding: 0 1.25rem;
+      max-width: 36rem;
+      font: 1rem/1.5 system-ui;
+      color: #241f2b;
+      background: #fbfaf7;
+      overflow-wrap: anywhere;
+    }
+    h1 {
+      font: 2.5rem Georgia;
+    }
+    article {
+      background: #d8ccff;
+      padding: 2rem 1.5rem;
+      border-left: 7px solid #635090;
+      border-radius: 0 1rem 1rem 0;
+      margin-bottom: 1rem;
+    }
+    button {
+      font: inherit;
+      color: white;
+      background: #241f2b;
+      border: none;
+      padding: 0.75rem 1rem;
+      border-radius: 0.6rem;
+      margin: 0 0.25rem 0.5rem 0;
+      cursor: pointer;
+    }
+    a,
+    #clear {
+      font: inherit;
+      color: #57418c;
+      text-decoration: underline;
+      background: none;
+      padding: 0;
+    }
+    #answer {
+      white-space: pre-line;
+    }
+    footer {
+      margin-top: 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: space-between;
+    }
+  </style>
+  <main>
+    <strong>Words</strong> · Révision hors ligne
+    <p>
+      Ta position est enregistrée sur cet appareil. Cette séance ne modifie pas
+      ton calendrier de révision.
+    </p>
+    <p id="status" role="status"></p>
+    <section id="study" hidden>
+      <article aria-live="polite">
+        <span id="language"></span>
+        <h1 id="word" dir="auto"></h1>
+        <p id="answer" hidden></p>
+      </article>
+      <button id="show">Voir la traduction</button>
+      <button id="next" hidden>Mot suivant</button>
+    </section>
+    <footer>
+      <a href="/account/words">Revenir à mes mots</a
+      ><button id="clear" hidden>Effacer la copie</button>
+    </footer>
+  </main>
+  <script>
+    const key = "words.offline.v1";
+    const el = (id) => document.getElementById(id);
+    let deck;
+    function render() {
+      el("study").hidden = true;
+      el("clear").hidden = true;
+      el("word").textContent =
+        el("answer").textContent =
+        el("language").textContent =
+          "";
+      try {
+        deck = JSON.parse(localStorage.getItem(key));
+        const { cards, index } = deck;
+        const card = cards[index];
+        el("status").textContent =
+          "Mot " + (index + 1) + " sur " + cards.length;
+        el("language").textContent = card.language;
+        el("word").textContent = card.prompt;
+        el("answer").textContent = card.answers.join("\n");
+        el("answer").hidden = el("next").hidden = true;
+        el("next").textContent =
+          index === cards.length - 1 ? "Recommencer" : "Mot suivant";
+        el("show").hidden = el("study").hidden = el("clear").hidden = false;
+      } catch {
+        deck = null;
+        el("status").textContent =
+          "Aucune copie disponible. Depuis Mes mots, enregistre les mots à réviser sur cet appareil.";
+      }
+    }
+    el("show").onclick = () => {
+      el("show").hidden = true;
+      el("next").hidden = el("answer").hidden = false;
+      el("next").focus();
+    };
+    el("next").onclick = () => {
+      if (!deck) return;
+      deck.index = (deck.index + 1) % deck.cards.length;
+      localStorage.setItem(key, JSON.stringify(deck));
+      render();
+      el("show").focus();
+    };
+    el("clear").onclick = () => {
+      localStorage.removeItem(key);
+      render();
+    };
+    window.addEventListener("storage", render);
+    window.addEventListener("pageshow", render);
+    render();
+  </script>
+</html>

@@ -84,8 +84,12 @@ a disposable local PostgreSQL database only.
   rounds save remaining word IDs after the first answer, every fifth answer and
   on explicit exit, up to 5,000 pending words. Scores are self-reported.
   Timed sprints and mixed due reviews do not restore a queue.
-- Offline review is a user-initiated HTML export of displayed words. The file
-  contains translations, remains readable after logout and does not sync.
+- Offline review is opt-in from the words page. A service worker caches only
+  the public study shell. The browser stores one deck of displayed words and
+  translations and a position in local storage, readable without a session.
+  Explicit sign-out and manual deletion clear the deck. Session expiry does not.
+  Offline sessions do not affect the server schedule. A separately downloaded
+  HTML file stays readable after logout.
 - Admins can open /account/admin from the library. Unpublish to keep reviews.
   Permanent deletion removes associated translations, reviews and reports.
 - Set WORDS_QUERY_PROFILE=1 to sample 5% of profiled scopes in production logs.

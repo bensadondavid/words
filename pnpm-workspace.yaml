@@ -1,10 +1,9 @@
 allowBuilds:
-  '@prisma/engines': set this to true or false
-  prisma: set this to true or false
-  unrs-resolver: set this to true or false
-ignoredBuiltDependencies:
-  - sharp
-  - unrs-resolver
+  '@prisma/engines': false
+  prisma: false
+  unrs-resolver: false
+  sharp: false
 # Prisma 7.10.1 pins this optional Better Auth peer below its security fix.
 overrides:
   'mysql2@3.24.4': '3.25.0'
+  '@prisma/config@7.10.1>effect': '3.22.6'
